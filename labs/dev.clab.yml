@@ -20,6 +20,14 @@ topology:
         - ./configs/lnx1.sh:/tmp/setup.sh
       exec:
         - sh /tmp/setup.sh
+    lnx2:
+      kind: linux
+      image: alpine:latest
+      binds:
+        - ./configs/lnx2.sh:/tmp/setup.sh
+      exec:
+        - sh /tmp/setup.sh
   links:
     - endpoints: ["srl1:e1-1", "srl2:e1-1"]
     - endpoints: ["srl1:e1-2", "lnx1:eth1"]
+    - endpoints: ["srl2:e1-2", "lnx2:eth1"]
