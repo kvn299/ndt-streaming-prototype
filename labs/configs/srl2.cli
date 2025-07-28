@@ -3,21 +3,16 @@
 # Interface configuration: link to srl1 (router)
 # Subnet: 192.168.0.0/31
 set / interface ethernet-1/1 admin-state enable
-set / interface ethernet-1/1 subinterface 0
-set / interface ethernet-1/1 subinterface 0 ipv4
 set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable
 set / interface ethernet-1/1 subinterface 0 ipv4 address 192.168.0.1/31
 
 # Interface configuration: link to lnx2 (host)
 # Subnet: 192.168.20.0/24
 set / interface ethernet-1/2 admin-state enable
-set / interface ethernet-1/2 subinterface 0
-set / interface ethernet-1/2 subinterface 0 ipv4
 set / interface ethernet-1/2 subinterface 0 ipv4 admin-state enable
 set / interface ethernet-1/2 subinterface 0 ipv4 address 192.168.20.1/24
 
 # Add interfaces to the default routing instance to enable forwarding
-set / network-instance default
 set / network-instance default interface ethernet-1/1.0
 set / network-instance default interface ethernet-1/2.0
 
