@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+# IPv4
+ip addr add 192.168.10.2/24 dev eth1
+ip link set eth1 up
+
+# Delete unwanted default route in management network (172.20.20.1 is docker host aka "router")
+ip route del default via 172.20.20.1
+
+# Set actual default route
+ip route add default via 192.168.10.1 dev eth1
+
+# TODO: Add IPv6, delete existing IPv6 default route and add new one (TBD)

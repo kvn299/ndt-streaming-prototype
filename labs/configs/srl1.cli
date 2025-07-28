@@ -1,10 +1,24 @@
+# Startup configuration for SR Linux router srl1
+
+# Interface configuration: link to srl2 (router)
+# Subnet: 192.168.0.0/31
 set / interface ethernet-1/1 admin-state enable
 set / interface ethernet-1/1 subinterface 0
 set / interface ethernet-1/1 subinterface 0 ipv4
 set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable
-set / interface ethernet-1/1 subinterface 0 ipv4 address 192.168.0.0/31
+set / interface ethernet-1/1 subinterface 0 ipv4 address 192.168.0.0/31 # Also implicitly creates a "direct" route for the 192.168.10.0/24 subnet in the routing table
 
+# Interface configuration: link to lnx1 (host)
+# Subnet: 192.168.10.0/24
+set / interface ethernet-1/2 admin-state enable
+set / interface ethernet-1/2 subinterface 0
+set / interface ethernet-1/2 subinterface 0 ipv4
+set / interface ethernet-1/2 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 address 192.168.10.1/24
+
+# Add interfaces to the default routing instance to enable forwarding
 set / network-instance default
 set / network-instance default interface ethernet-1/1.0
+set / network-instance default interface ethernet-1/2.0
 
-# TODO: add IPv6 (TBD)
+# TODO: Add IPv6 (TBD)
