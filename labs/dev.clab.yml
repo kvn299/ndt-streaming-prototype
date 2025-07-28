@@ -1,0 +1,33 @@
+name: real-network
+
+# Remove prefix (default prefix is clab-<lab-name>, e.g. clab-dev-<node-name>)
+prefix: ${CLAB_PREFIX:=""}
+
+topology:
+  nodes:
+    srl1:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux
+      startup-config: ./configs/srl1.cli
+    srl2:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux
+      startup-config: ./configs/srl2.cli
+    lnx1:
+      kind: linux
+      image: alpine:latest
+      binds:
+        - ./configs/lnx1.sh:/tmp/setup.sh
+      exec:
+        - sh /tmp/setup.sh
+    lnx2:
+      kind: linux
+      image: alpine:latest
+      binds:
+        - ./configs/lnx2.sh:/tmp/setup.sh
+      exec:
+        - sh /tmp/setup.sh
+  links:
+    - endpoints: ["srl1:e1-1", "srl2:e1-1"]
+    - endpoints: ["srl1:e1-2", "lnx1:eth1"]
+    - endpoints: ["srl2:e1-2", "lnx2:eth1"]

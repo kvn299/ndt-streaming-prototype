@@ -1,0 +1,25 @@
+# Startup configuration for SR Linux router srl1
+
+# Interface configuration: link to srl1 (router)
+# Subnet: 192.168.0.0/31
+set / interface ethernet-1/1 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 address 192.168.0.1/31
+
+# Interface configuration: link to lnx2 (host)
+# Subnet: 192.168.20.0/24
+set / interface ethernet-1/2 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 address 192.168.20.1/24
+
+# Add interfaces to the default routing instance to enable forwarding
+set / network-instance default interface ethernet-1/1.0
+set / network-instance default interface ethernet-1/2.0
+
+# Define routes to networks that are not directly connected
+# next-hop-group is used to decouple the route from the next-hop IP (allows for easier updates and load balancing (ECMP))
+# Add static route for return path to lnx1 network (192.168.10.0/24)
+set / network-instance default next-hop-groups group nhg-to-srl1 nexthop 1 ip-address 192.168.0.0
+set / network-instance default static-routes route 192.168.10.0/24 next-hop-group nhg-to-srl1
+
+# TODO: Add IPv6 (TBD)
