@@ -1,0 +1,20 @@
+services:
+  telegraf:
+    image: telegraf:latest
+    container_name: telegraf  # else name is <project-folder>_<service>_<index>
+    restart: always
+    volumes:
+      - ./configs/telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    networks:
+      - ndt-network
+      - clab-network
+#    command: ["sleep", "infinity"]
+
+networks:
+  ndt-network:
+    # No "name:" necessary (since not external)
+    # Docker creates the network with the name <project-folder>_<network> automatically
+    # driver: bridge is the default
+  clab-network:
+    name: clab # default name of containerlab's management network
+    external: true
