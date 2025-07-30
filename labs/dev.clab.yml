@@ -7,11 +7,11 @@ topology:
   nodes:
     srl1:
       kind: nokia_srlinux
-      image: ghcr.io/nokia/srlinux
+      image: ghcr.io/nokia/srlinux:25.7.1
       startup-config: ./configs/srl1.cli
     srl2:
       kind: nokia_srlinux
-      image: ghcr.io/nokia/srlinux
+      image: ghcr.io/nokia/srlinux:25.7.1
       startup-config: ./configs/srl2.cli
     lnx1:
       kind: linux
