@@ -1,7 +1,7 @@
 services:
   telegraf:
     image: telegraf:1.35.2
-    container_name: telegraf  # else name is <project-folder>_<service>_<index>
+    container_name: telegraf  # Else name is <project-folder>_<service>_<index>
     restart: always
     volumes:
       - ./configs/telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
@@ -10,11 +10,77 @@ services:
       - clab-network
 #    command: ["sleep", "infinity"]
 
+  kafka:
+    image: apache/kafka:4.0.0 # Kafka 4.0.0 is using KRaft mode (ZooKeeper is deprecated)
+    container_name: kafka
+    restart: always
+    # Normally, the Kafka process would create "/tmp/kafka-logs" itself with correct permissions.
+    # However, because a named volume ("kafka-data") is mounted into that path, the directory inherits the root ownership
+    # from the host volume created by Docker. This prevents the non-root "appuser" (UID 1000) inside the container from writing to it.
+    # This results in a java.nio.file.AccessDeniedException. Running as root (UID 0, GID 0) is a workaround for this development environment.
+    user: "0:0"
+    volumes:
+      # Use named volume for better portability. /tmp/kafka-logs is the default log directory
+      - kafka-data:/tmp/kafka-logs
+    ports:
+      - "9092:9092"
+    networks:
+      - ndt-network
+    environment:
+      KAFKA_NODE_ID: 1
+      CLUSTER_ID: "H8dSdSrwTHaczF83pi3gsg"
+
+      KAFKA_PROCESS_ROLES: "broker,controller"
+
+      # Node ID and address of eligible nodes to vote in the controller quorum
+      # Uses the controller listener port
+      # Mandatory for KRaft even in a single node setup, so the node knows it is the sole voter and can elect itself as leader
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:29093"
+
+      # Addresses/ports Kafka binds to for controller communication, external clients (localhost) and internal (Docker network) connections
+      KAFKA_LISTENERS: "CONTROLLER://:29093,INTERNAL://:19092,EXTERNAL://:9092"
+      # Hostnames/IPs clients use to connect to, telling clients which listener/port to use and how to reach the broker from their network
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka:19092,EXTERNAL://localhost:9092"
+      # Defines security protocols per listener: PLAINTEXT means no encryption/authentication
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT"
+
+      # Listener name used by brokers for inter-broker communication within the cluster
+      KAFKA_INTER_BROKER_LISTENER_NAME: "INTERNAL"
+      # Listener name(s) used by controllers for quorum communication to coordinate cluster state
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+
+      # Replication factor for the offsets topic (__consumer_offsets): 1 in single-node clusters
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+      # Replication factor for the transaction topic
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      # Minimum number of in-sync replicas (ISR) required for the internal transaction state log topic (__transaction_state, e.g., used to remember transactional offsets)
+      # If fewer replicas are in sync, writes will be rejected by the broker
+      # Note: Durable acknowledgement depends on the producer using acks=all
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      # Replication factor for the share-group state topic
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      # Minimum number of in-sync replicas (ISR) required for the internal share group coordinator state topic (__share_group_state)
+      # If fewer replicas are in sync, writes to this topic will be rejected by the broker.
+      # Note: Durable acknowledgement depends on the producer using acks=all
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      # Delay before 1st rebalance (waits for more consumers to join) -> fewer rebalances, delayed start (triggered by consumer/partition changes, not data load)
+      # For now set to 0 until consumer groups are introduced in this project
+
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Retention time for Kafka log segments in hours (set short for development to save disk space and keep test data fresh)
+
+      KAFKA_LOG_RETENTION_HOURS: 24
+
 networks:
   ndt-network:
     # No "name:" necessary (since not external)
     # Docker creates the network with the name <project-folder>_<network> automatically
-    # driver: bridge is the default
+    # "driver: bridge" is the default
   clab-network:
-    name: clab # default name of containerlab's management network
+    name: clab # Default name of containerlab's management network
     external: true
+
+volumes:
+  kafka-data:
