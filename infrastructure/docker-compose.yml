@@ -65,14 +65,55 @@ services:
       # If fewer replicas are in sync, writes to this topic will be rejected by the broker.
       # Note: Durable acknowledgement depends on the producer using acks=all
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+
       # Delay before 1st rebalance (waits for more consumers to join) -> fewer rebalances, delayed start (triggered by consumer/partition changes, not data load)
       # For now set to 0 until consumer groups are introduced in this project
-
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      # Retention time for Kafka log segments in hours (set short for development to save disk space and keep test data fresh)
 
+      # Retention time for Kafka log segments in hours (set short for development to save disk space and keep test data fresh)
       KAFKA_LOG_RETENTION_HOURS: 24
 
+      # Disable automatic topic creation on demand (more info see below)
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: false
+
+  # Kafka can automatically create topics on-demand (when producing or subscribing to a non-existent topic)
+  # However, this lacks control since it applies the same default settings (e.g. partition count) to all topics
+  # Running creation scripts within the main Kafka container's "command" is problematic due to either having a race conditions or causing the container to exit prematurely
+  # (e.g. "command: ["sh", "-c", "/etc/kafka/docker/run & create-topics.sh)
+  #
+  # Solution: A dedicated init container that runs once after Kafka is ready, creates the topics with specific settings and then exits.
+  # For now the settings are the exact same for each topic so it's implemented with just a single loop. Due to the flexibility of this approach, more topics can be easily added.
+  kafka-init:
+    image: apache/kafka:4.0.0
+    container_name: kafka-init
+    depends_on:
+      - kafka
+    networks:
+      - ndt-network
+    entrypoint: [ "/bin/sh", "-c" ]
+    command: |
+      "
+      # Wait until Kafka is ready to receive connections
+      echo 'Waiting for Kafka to launch...'
+      until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list; do
+        echo 'sleep'
+        sleep 1
+      done
+      echo 'Kafka is ready!'
+
+      # Create the topics if they do not already exist
+      for topic in gnmi.metrics; do
+        if ! /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list | grep -q $$topic; then
+          echo \"Creating topic: $$topic\"
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --topic $$topic --partitions 3 --replication-factor 1
+        else
+          echo \"Topic already exists: $$topic\"
+        fi
+      done
+
+      echo 'Topic setup completed!'
+      "
+#> /dev/null 2>&1
 networks:
   ndt-network:
     # No "name:" necessary (since not external)
