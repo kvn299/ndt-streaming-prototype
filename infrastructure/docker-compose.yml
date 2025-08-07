@@ -1,8 +1,12 @@
 services:
   telegraf:
     image: telegraf:1.35.2
-    container_name: telegraf  # Else name is <project-folder>_<service>_<index>
+    # Set the container's name (else name is <project-folder>_<service>_<index>)
+    container_name: telegraf
     restart: always
+    depends_on:
+      kafka:
+        condition: service_healthy
     volumes:
       - ./configs/telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
     networks:
@@ -11,7 +15,8 @@ services:
 #    command: ["sleep", "infinity"]
 
   kafka:
-    image: apache/kafka:4.0.0 # Kafka 4.0.0 is using KRaft mode (ZooKeeper is deprecated)
+    # Use Kafka 4.0.0 because it uses KRaft mode by default (ZooKeeper is deprecated)
+    image: apache/kafka:4.0.0
     container_name: kafka
     restart: always
     # Normally, the Kafka process would create "/tmp/kafka-logs" itself with correct permissions.
@@ -23,9 +28,15 @@ services:
       # Use named volume for better portability. /tmp/kafka-logs is the default log directory
       - kafka-data:/tmp/kafka-logs
     ports:
+      # Use port mapping to enable external access if needed (see external listener EXTERNAL://localhost:9092)
       - "9092:9092"
     networks:
       - ndt-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
     environment:
       KAFKA_NODE_ID: 1
       CLUSTER_ID: "H8dSdSrwTHaczF83pi3gsg"
@@ -37,7 +48,7 @@ services:
       # Mandatory for KRaft even in a single node setup, so the node knows it is the sole voter and can elect itself as leader
       KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:29093"
 
-      # Addresses/ports Kafka binds to for controller communication, external clients (localhost) and internal (Docker network) connections
+      # Addresses/ports Kafka binds to for controller communication, internal (Docker network) connections and external clients (localhost)
       KAFKA_LISTENERS: "CONTROLLER://:29093,INTERNAL://:19092,EXTERNAL://:9092"
       # Hostnames/IPs clients use to connect to, telling clients which listener/port to use and how to reach the broker from their network
       KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka:19092,EXTERNAL://localhost:9092"
@@ -76,10 +87,10 @@ services:
       # Disable automatic topic creation on demand (more info see below)
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: false
 
-  # Kafka can automatically create topics on-demand (when producing or subscribing to a non-existent topic)
-  # However, this lacks control since it applies the same default settings (e.g. partition count) to all topics
+  # Kafka can automatically create topics on-demand (when producing or subscribing to a non-existent topic).
+  # However, this lacks control since it applies the same default settings (e.g. partition count) to all topics.
   # Running creation scripts within the main Kafka container's "command" is problematic due to either having a race conditions or causing the container to exit prematurely
-  # (e.g. "command: ["sh", "-c", "/etc/kafka/docker/run & create-topics.sh)
+  # (e.g. "command: ["sh", "-c", "/etc/kafka/docker/run & create-topics.sh).
   #
   # Solution: A dedicated init container that runs once after Kafka is ready, creates the topics with specific settings and then exits.
   # For now the settings are the exact same for each topic so it's implemented with just a single loop. Due to the flexibility of this approach, more topics can be easily added.
@@ -87,20 +98,13 @@ services:
     image: apache/kafka:4.0.0
     container_name: kafka-init
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
     networks:
       - ndt-network
-    entrypoint: [ "/bin/sh", "-c" ]
+    entrypoint: ["/bin/sh", "-c"]
     command: |
       "
-      # Wait until Kafka is ready to receive connections
-      echo 'Waiting for Kafka to launch...'
-      until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list; do
-        echo 'sleep'
-        sleep 1
-      done
-      echo 'Kafka is ready!'
-
       # Create the topics if they do not already exist
       for topic in gnmi.metrics; do
         if ! /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list | grep -q $$topic; then
@@ -113,7 +117,7 @@ services:
 
       echo 'Topic setup completed!'
       "
-#> /dev/null 2>&1
+
 networks:
   ndt-network:
     # No "name:" necessary (since not external)
