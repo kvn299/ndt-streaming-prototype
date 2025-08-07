@@ -118,6 +118,20 @@ services:
       echo 'Topic setup completed!'
       "
 
+  kafka-ui:
+      image: provectuslabs/kafka-ui:latest
+      container_name: kafka-ui
+      ports:
+        - "8080:8080"
+      depends_on:
+        kafka:
+          condition: service_healthy
+      networks:
+        - ndt-network
+      environment:
+        - KAFKA_CLUSTERS_0_NAME=ndt
+        - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:19092
+
 networks:
   ndt-network:
     # No "name:" necessary (since not external)
