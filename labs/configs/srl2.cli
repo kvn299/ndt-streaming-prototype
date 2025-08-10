@@ -18,7 +18,7 @@ set / network-instance default interface ethernet-1/2.0
 
 # Define routes to networks that are not directly connected
 # next-hop-group is used to decouple the route from the next-hop IP (allows for easier updates and load balancing (ECMP))
-# Add static route for return path to lnx1 network (192.168.10.0/24)
+# Add static route to lnx1 network (192.168.10.0/24) - necessary because it is not directly connected to the router
 set / network-instance default next-hop-groups group nhg-to-srl1 nexthop 1 ip-address 192.168.0.0
 set / network-instance default static-routes route 192.168.10.0/24 next-hop-group nhg-to-srl1
 
