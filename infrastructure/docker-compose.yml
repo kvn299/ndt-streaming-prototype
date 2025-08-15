@@ -95,6 +95,7 @@ services:
   # Solution: A dedicated init container that runs once after Kafka is ready, creates the topics with specific settings and then exits.
   # For now the settings are the exact same for each topic so it's implemented with just a single loop. Due to the flexibility of this approach, more topics can be easily added.
   kafka-init:
+    # Only need Kafka image to access the shell scripts for topic creation
     image: apache/kafka:4.0.0
     container_name: kafka-init
     depends_on:
@@ -102,11 +103,15 @@ services:
         condition: service_healthy
     networks:
       - ndt-network
+    environment:
+      # The topics to create if necessary
+      KAFKA_TOPICS: "gnmi.metrics gnmi.state"
+    # Override entrypoint to skip broker startup and run topic creation script
     entrypoint: ["/bin/sh", "-c"]
     command: |
       "
       # Create the topics if they do not already exist
-      for topic in gnmi.metrics; do
+      for topic in $$KAFKA_TOPICS; do
         if ! /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list | grep -q $$topic; then
           echo \"Creating topic: $$topic\"
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --topic $$topic --partitions 3 --replication-factor 1
