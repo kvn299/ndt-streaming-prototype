@@ -1,0 +1,174 @@
+# TODO: Maybe: fieldpass alternative (via processor)
+# TODO: fix measurement names and add tags instead for gnmi e.g. (+ use underscore) + rename topics + rename "metrics" to "telemetry"
+
+username: admin
+password: NokiaSrl1!
+port: 57401
+timeout: 5s # gRPC timeout after which the connection attempt fails
+insecure: true
+encoding: json_ietf
+format: event
+flush-timer: 10s
+address:
+  - srl1:57401
+  - srl2:57401
+
+subscriptions:
+
+  # ++++++++++++++++++++++++
+  # +     gNMI METRICS     +
+  # ++++++++++++++++++++++++
+
+  gnmi.interface.sub.stats:
+    # Use more fine-grained paths
+    # (In telegraf it was not possible to give a list so the parent was used for less duplicate code.
+    # Here it makes sense because a list of paths can be used and then merged via the event-merge processor.)
+    # Only subscribe to the relevant metrics -> less ressource heavy
+    paths:
+      - /interface[name=*]/subinterface[index=*]/statistics/in-octets
+      - /interface[name=*]/subinterface[index=*]/statistics/out-octets
+      - /interface[name=*]/subinterface[index=*]/statistics/in-packets
+      - /interface[name=*]/subinterface[index=*]/statistics/out-packets
+      - /interface[name=*]/subinterface[index=*]/statistics/in-discarded-packets
+      - /interface[name=*]/subinterface[index=*]/statistics/out-discarded-packets
+      - /interface[name=*]/subinterface[index=*]/statistics/in-error-packets
+      - /interface[name=*]/subinterface[index=*]/statistics/out-error-packets
+    stream-mode: sample
+    sample-interval: 10s
+    # suppress-redundant: false # not supported by SR Linux
+
+  gnmi.icmp.stats:
+    paths:
+      - /network-instance[name=default]/icmp/statistics/type[name=*]
+    stream-mode: on_change
+
+  gnmi.platform.ctrl.mem:
+    paths:
+      - /platform/control[slot=*]/memory/utilization
+      - /platform/control[slot=*]/memory/free
+    stream-mode: sample
+    sample-interval: 10s
+
+  gnmi.platform.ctrl.cpu.total:
+    paths:
+      - /platform/control[slot=*]/cpu[index=*]/total/instant
+      - /platform/control[slot=*]/cpu[index=*]/total/average-1
+    stream-mode: sample
+    sample-interval: 10s
+
+  # ++++++++++++++++++++++++
+  # +      gNMI STATE      +
+  # ++++++++++++++++++++++++
+
+  gnmi.interface.admin_state:
+    paths:
+      - /interface[name=*]/admin-state
+    stream-mode: on_change
+    # heartbeat-interval: 60s # not supported by SR Linux
+
+  gnmi.interface.sub.admin_state:
+    paths:
+      - /interface[name=*]/subinterface[index=*]/admin-state
+    stream-mode: on_change
+
+  gnmi.interface.sub.ipv4_address:
+    paths:
+      - /interface[name=*]/subinterface[index=*]/ipv4/address[ip-prefix=*]
+    depth: 1
+    stream-mode: on_change
+
+  # Subscribe to AFT to build a virtual FIB (AFT/FIB = best from RIB)
+  # Replicate the router's final forwarding decisions by tracking the routes actually installed on the router
+  # Resolution: prefix -> next-hop-group -> next-hop
+
+  # Maps a destination prefix to a numeric next-hop-group ID
+  # Entry point for a forwarding lookup
+  gnmi.afts.ipv4_entry:
+    paths:
+      - /network-instance[name=default]/afts/ipv4-unicast/ipv4-entry[prefix=*]
+    depth: 1
+    stream-mode: on_change
+
+  # Next-hop-group table
+  # Resolves the next-hop-group (ID) into one or more next-hop indices (necessary for ECMP)
+  gnmi.afts.next_hop_group:
+    paths:
+      - /network-instance[name=default]/afts/next-hop-group[id=*]
+    depth: 2 # need depth 2 to get retrieve next-hops (list entries by index)
+    stream-mode: on_change
+
+  gnmi.route-table.next_hop:
+    paths:
+      - /network-instance[name=default]/route-table/next-hop[index=*]
+    depth: 1
+    stream-mode: on_change
+
+  gnmi.system.name:
+    paths:
+      - /system/name
+    stream-mode: on_change
+
+  # ++++++++++++++++++++++++
+  # +     gNMI TOPOLOGY    +
+  # ++++++++++++++++++++++++
+
+  gnmi.interface.oper_state:
+    paths:
+      - /interface[name=*]/oper-state
+    stream-mode: on_change
+
+  gnmi.interface.sub.oper_state:
+    paths:
+      - /interface[name=*]/subinterface[index=*]/oper-state
+    stream-mode: on_change
+
+  gnmi.lldp.neighbors:
+    paths:
+      - /system/lldp/interface[name=*]/neighbor[id=*]
+    depth: 1
+    stream-mode: on_change
+    outputs:
+      - out-stdout
+
+  # Optional:
+  # /interface[name=*]/subinterface[index=*]/ipv4/admin-state
+  # /interface[name=*]/subinterface[index=*]/ipv6/admin-state
+  # /system/lldp/interface[name=*]/admin-state
+  # /network-instance[name=*]/afts/ipv4-unicast/ipv4-entry[prefix=*]/counters/packets-forwarded
+  # /network-instance[name=*]/afts/next-hop-group[id=*]/next-hop[index=*]/weight # interesting for ECMP but probably out of scope for now
+
+outputs:
+  out-stdout:
+    type: file
+    file-type: stdout
+    event-processors:
+      - event-merge-processor
+#  out-kafka-gnmi-state:
+#    type: kafka
+#    address: kafka:19092
+#    topic: gnmi.state
+#    event-processors:
+#      - event-merge-processor
+#  out-kafka-gnmi-metrics:
+#    type: kafka
+#    address: kafka:19092
+#    topic: gnmi.metrics
+#    event-processors:
+#      - event-merge-processor
+#  out-kafka-gnmi-topology:
+#    type: kafka
+#    address: kafka:19092
+#    topic: gnmi.topology
+
+processors:
+  # Processor to merge events that have the same tags and timestamp
+  # this way it's not necessary to correlate/join separate updates (especially when initially subscribing using on_change mode)
+  # else sometimes subscribing to the parent would be preferable even though it generates more noise and a filter would be necessary.
+  # Also now it's possible to use multiple fine-grained paths instead of using the parent -> no field drops necessary but still have a combined update
+  event-merge-processor:
+    event-merge:
+      always: false
+      debug: false
+
+# TODO: maybe create a processor that changes dashes to underscores for interoperability with telegraf when deserializing
+# TODO: maybe create a processor to keep only necessary fields
