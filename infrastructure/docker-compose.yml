@@ -105,7 +105,7 @@ services:
       - ndt-network
     environment:
       # The topics to create if necessary
-      KAFKA_TOPICS: "gnmi.metrics gnmi.state"
+      KAFKA_TOPICS: "gnmi.metrics gnmi.state gnmi.topology"
     # Override entrypoint to skip broker startup and run topic creation script
     entrypoint: ["/bin/sh", "-c"]
     command: |
