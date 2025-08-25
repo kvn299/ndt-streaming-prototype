@@ -1,5 +1,6 @@
 # TODO: Maybe: fieldpass alternative (via processor)
 # TODO: fix measurement names and add tags instead for gnmi e.g. (+ use underscore) + rename topics + rename "metrics" to "telemetry"
+# TODO: maybe create a processor that changes dashes to underscores for interoperability with telegraf when deserializing
 
 username: admin
 password: NokiaSrl1!
@@ -199,6 +200,8 @@ outputs:
     type: kafka
     address: kafka:19092
     topic: gnmi.topology
+    event-processors:
+      - event-merge-processor
 
 processors:
   # Processor to merge events that have the same tags and timestamp
@@ -209,6 +212,3 @@ processors:
     event-merge:
       always: false
       debug: false
-
-# TODO: maybe create a processor that changes dashes to underscores for interoperability with telegraf when deserializing
-# TODO: maybe create a processor to keep only necessary fields

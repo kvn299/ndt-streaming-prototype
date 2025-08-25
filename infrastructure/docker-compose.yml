@@ -1,18 +1,31 @@
 services:
-  telegraf:
-    image: telegraf:1.35.2
-    # Set the container's name (else name is <project-folder>_<service>_<index>)
-    container_name: telegraf
-    restart: always
-    depends_on:
-      kafka:
-        condition: service_healthy
+#  telegraf:
+#    image: telegraf:1.35.2
+#    # Set the container's name (else name is <project-folder>_<service>_<index>)
+#    container_name: telegraf
+#    restart: always
+#    depends_on:
+#      kafka-init:
+#        condition: service_healthy
+#    volumes:
+#      - ./configs/telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+#    networks:
+#      - ndt-network
+#      - clab-network
+##    command: ["sleep", "infinity"]
+
+  gnmic:
+    image: ghcr.io/openconfig/gnmic:latest
+    container_name: gnmic
     volumes:
-      - ./configs/telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ./configs/gnmic/gnmic.yml:/app/gnmic.yml:ro
     networks:
       - ndt-network
       - clab-network
-#    command: ["sleep", "infinity"]
+    depends_on:
+      kafka-init:
+        condition: service_healthy
+    command: "subscribe --config /app/gnmic.yml"
 
   kafka:
     # Use Kafka 4.0.0 because it uses KRaft mode by default (ZooKeeper is deprecated)
@@ -103,11 +116,22 @@ services:
         condition: service_healthy
     networks:
       - ndt-network
+    healthcheck:
+      test: |
+        echo "Healthcheck"
+        for topic in $$KAFKA_TOPICS; do
+          echo "Checking topic: $$topic"
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list | grep -xq $$topic exit 1;
+        done;
+        exit 0
+      interval: 5s
+      timeout: 10s
+      retries: 10
     environment:
       # The topics to create if necessary
       KAFKA_TOPICS: "gnmi.metrics gnmi.state gnmi.topology"
     # Override entrypoint to skip broker startup and run topic creation script
-    entrypoint: ["/bin/sh", "-c"]
+    entrypoint: [ "/bin/sh", "-c" ]
     command: |
       "
       # Create the topics if they do not already exist
@@ -121,21 +145,24 @@ services:
       done
 
       echo 'Topic setup completed!'
+      # Sleep to allow depending services to correctly query the health status of this service
+      # Otherwise this services exists before they can query it causing them to not start
+      sleep 120
       "
 
   kafka-ui:
-      image: provectuslabs/kafka-ui:latest
-      container_name: kafka-ui
-      ports:
-        - "8080:8080"
-      depends_on:
-        kafka:
-          condition: service_healthy
-      networks:
-        - ndt-network
-      environment:
-        - KAFKA_CLUSTERS_0_NAME=ndt
-        - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:19092
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "8080:8080"
+    depends_on:
+      kafka-init:
+        condition: service_healthy
+    networks:
+      - ndt-network
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=ndt
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:19092
 
 networks:
   ndt-network:
