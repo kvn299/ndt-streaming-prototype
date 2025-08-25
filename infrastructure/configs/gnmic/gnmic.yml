@@ -36,11 +36,17 @@ subscriptions:
     stream-mode: sample
     sample-interval: 10s
     # suppress-redundant: false # not supported by SR Linux
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-metrics
 
   gnmi.icmp.stats:
     paths:
       - /network-instance[name=default]/icmp/statistics/type[name=*]
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-metrics
 
   gnmi.platform.ctrl.mem:
     paths:
@@ -48,6 +54,9 @@ subscriptions:
       - /platform/control[slot=*]/memory/free
     stream-mode: sample
     sample-interval: 10s
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-metrics
 
   gnmi.platform.ctrl.cpu.total:
     paths:
@@ -55,6 +64,9 @@ subscriptions:
       - /platform/control[slot=*]/cpu[index=*]/total/average-1
     stream-mode: sample
     sample-interval: 10s
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-metrics
 
   # ++++++++++++++++++++++++
   # +      gNMI STATE      +
@@ -65,17 +77,26 @@ subscriptions:
       - /interface[name=*]/admin-state
     stream-mode: on_change
     # heartbeat-interval: 60s # not supported by SR Linux
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
 
   gnmi.interface.sub.admin_state:
     paths:
       - /interface[name=*]/subinterface[index=*]/admin-state
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
 
   gnmi.interface.sub.ipv4_address:
     paths:
       - /interface[name=*]/subinterface[index=*]/ipv4/address[ip-prefix=*]
     depth: 1
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
 
   # Subscribe to AFT to build a virtual FIB (AFT/FIB = best from RIB)
   # Replicate the router's final forwarding decisions by tracking the routes actually installed on the router
@@ -88,6 +109,9 @@ subscriptions:
       - /network-instance[name=default]/afts/ipv4-unicast/ipv4-entry[prefix=*]
     depth: 1
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
 
   # Next-hop-group table
   # Resolves the next-hop-group (ID) into one or more next-hop indices (necessary for ECMP)
@@ -96,17 +120,26 @@ subscriptions:
       - /network-instance[name=default]/afts/next-hop-group[id=*]
     depth: 2 # need depth 2 to get retrieve next-hops (list entries by index)
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
 
   gnmi.route-table.next_hop:
     paths:
       - /network-instance[name=default]/route-table/next-hop[index=*]
     depth: 1
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
 
   gnmi.system.name:
     paths:
       - /system/name
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
 
   # ++++++++++++++++++++++++
   # +     gNMI TOPOLOGY    +
@@ -116,11 +149,17 @@ subscriptions:
     paths:
       - /interface[name=*]/oper-state
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-topology
 
   gnmi.interface.sub.oper_state:
     paths:
       - /interface[name=*]/subinterface[index=*]/oper-state
     stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-topology
 
   gnmi.lldp.neighbors:
     paths:
@@ -129,6 +168,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
+      - out-kafka-gnmi-topology
 
   # Optional:
   # /interface[name=*]/subinterface[index=*]/ipv4/admin-state
@@ -143,22 +183,22 @@ outputs:
     file-type: stdout
     event-processors:
       - event-merge-processor
-#  out-kafka-gnmi-state:
-#    type: kafka
-#    address: kafka:19092
-#    topic: gnmi.state
-#    event-processors:
-#      - event-merge-processor
-#  out-kafka-gnmi-metrics:
-#    type: kafka
-#    address: kafka:19092
-#    topic: gnmi.metrics
-#    event-processors:
-#      - event-merge-processor
-#  out-kafka-gnmi-topology:
-#    type: kafka
-#    address: kafka:19092
-#    topic: gnmi.topology
+  out-kafka-gnmi-metrics:
+    type: kafka
+    address: kafka:19092
+    topic: gnmi.metrics
+    event-processors:
+      - event-merge-processor
+  out-kafka-gnmi-state:
+    type: kafka
+    address: kafka:19092
+    topic: gnmi.state
+    event-processors:
+      - event-merge-processor
+  out-kafka-gnmi-topology:
+    type: kafka
+    address: kafka:19092
+    topic: gnmi.topology
 
 processors:
   # Processor to merge events that have the same tags and timestamp
