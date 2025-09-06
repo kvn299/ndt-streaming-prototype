@@ -129,7 +129,7 @@ services:
       retries: 10
     environment:
       # The topics to create if necessary
-      KAFKA_TOPICS: "gnmi.metrics gnmi.state gnmi.topology"
+      KAFKA_TOPICS: "gnmi_telemetry gnmi_state gnmi_topology"
     # Override entrypoint to skip broker startup and run topic creation script
     entrypoint: [ "/bin/sh", "-c" ]
     command: |

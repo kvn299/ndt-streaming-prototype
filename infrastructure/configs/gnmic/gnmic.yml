@@ -1,5 +1,4 @@
 # TODO: Maybe: fieldpass alternative (via processor)
-# TODO: fix measurement names and add tags instead for gnmi e.g. (+ use underscore) + rename topics + rename "metrics" to "telemetry"
 # TODO: maybe create a processor that changes dashes to underscores for interoperability with telegraf when deserializing
 
 username: admin
@@ -7,7 +6,7 @@ password: NokiaSrl1!
 port: 57401
 timeout: 5s # gRPC timeout after which the connection attempt fails
 insecure: true
-encoding: json_ietf
+encoding: json # SR Linux json_ietf bug: /interface[name=*]/subinterface[index=*]/ipv4/address[ip-prefix=*] returns no updates
 format: event
 flush-timer: 10s
 address:
@@ -17,10 +16,10 @@ address:
 subscriptions:
 
   # ++++++++++++++++++++++++
-  # +     gNMI METRICS     +
+  # +    gNMI TELEMETRY    +
   # ++++++++++++++++++++++++
 
-  gnmi.interface.sub.stats:
+  subinterface_stats:
     # Use more fine-grained paths
     # (In telegraf it was not possible to give a list so the parent was used for less duplicate code.
     # Here it makes sense because a list of paths can be used and then merged via the event-merge processor.)
@@ -39,17 +38,17 @@ subscriptions:
     # suppress-redundant: false # not supported by SR Linux
     outputs:
       - out-stdout
-      - out-kafka-gnmi-metrics
+      - out-kafka-gnmi-telemetry
 
-  gnmi.icmp.stats:
+  icmp_stats:
     paths:
       - /network-instance[name=default]/icmp/statistics/type[name=*]
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-metrics
+      - out-kafka-gnmi-telemetry
 
-  gnmi.platform.ctrl.mem:
+  platform_memory:
     paths:
       - /platform/control[slot=*]/memory/utilization
       - /platform/control[slot=*]/memory/free
@@ -57,9 +56,9 @@ subscriptions:
     sample-interval: 10s
     outputs:
       - out-stdout
-      - out-kafka-gnmi-metrics
+      - out-kafka-gnmi-telemetry
 
-  gnmi.platform.ctrl.cpu.total:
+  platform_cpu:
     paths:
       - /platform/control[slot=*]/cpu[index=*]/total/instant
       - /platform/control[slot=*]/cpu[index=*]/total/average-1
@@ -67,13 +66,13 @@ subscriptions:
     sample-interval: 10s
     outputs:
       - out-stdout
-      - out-kafka-gnmi-metrics
+      - out-kafka-gnmi-telemetry
 
   # ++++++++++++++++++++++++
   # +      gNMI STATE      +
   # ++++++++++++++++++++++++
 
-  gnmi.interface.admin_state:
+  interface_admin_state:
     paths:
       - /interface[name=*]/admin-state
     stream-mode: on_change
@@ -82,7 +81,7 @@ subscriptions:
       - out-stdout
       - out-kafka-gnmi-state
 
-  gnmi.interface.sub.admin_state:
+  subinterface_admin_state:
     paths:
       - /interface[name=*]/subinterface[index=*]/admin-state
     stream-mode: on_change
@@ -90,7 +89,7 @@ subscriptions:
       - out-stdout
       - out-kafka-gnmi-state
 
-  gnmi.interface.sub.ipv4_address:
+  interface_ipv4_address:
     paths:
       - /interface[name=*]/subinterface[index=*]/ipv4/address[ip-prefix=*]
     depth: 1
@@ -105,7 +104,7 @@ subscriptions:
 
   # Maps a destination prefix to a numeric next-hop-group ID
   # Entry point for a forwarding lookup
-  gnmi.afts.ipv4_entry:
+  aft_ipv4_entry:
     paths:
       - /network-instance[name=default]/afts/ipv4-unicast/ipv4-entry[prefix=*]
     depth: 1
@@ -116,7 +115,7 @@ subscriptions:
 
   # Next-hop-group table
   # Resolves the next-hop-group (ID) into one or more next-hop indices (necessary for ECMP)
-  gnmi.afts.next_hop_group:
+  aft_next_hop_group:
     paths:
       - /network-instance[name=default]/afts/next-hop-group[id=*]
     depth: 2 # need depth 2 to get retrieve next-hops (list entries by index)
@@ -125,7 +124,7 @@ subscriptions:
       - out-stdout
       - out-kafka-gnmi-state
 
-  gnmi.route-table.next_hop:
+  route_table_next_hop:
     paths:
       - /network-instance[name=default]/route-table/next-hop[index=*]
     depth: 1
@@ -134,7 +133,7 @@ subscriptions:
       - out-stdout
       - out-kafka-gnmi-state
 
-  gnmi.system.name:
+  system_name:
     paths:
       - /system/name
     stream-mode: on_change
@@ -146,7 +145,7 @@ subscriptions:
   # +     gNMI TOPOLOGY    +
   # ++++++++++++++++++++++++
 
-  gnmi.interface.oper_state:
+  interface_oper_state:
     paths:
       - /interface[name=*]/oper-state
     stream-mode: on_change
@@ -154,7 +153,7 @@ subscriptions:
       - out-stdout
       - out-kafka-gnmi-topology
 
-  gnmi.interface.sub.oper_state:
+  subinterface_oper_state:
     paths:
       - /interface[name=*]/subinterface[index=*]/oper-state
     stream-mode: on_change
@@ -162,7 +161,7 @@ subscriptions:
       - out-stdout
       - out-kafka-gnmi-topology
 
-  gnmi.lldp.neighbors:
+  lldp_neighbors:
     paths:
       - /system/lldp/interface[name=*]/neighbor[id=*]
     depth: 1
@@ -184,22 +183,22 @@ outputs:
     file-type: stdout
     event-processors:
       - event-merge-processor
-  out-kafka-gnmi-metrics:
+  out-kafka-gnmi-telemetry:
     type: kafka
     address: kafka:19092
-    topic: gnmi.metrics
+    topic: gnmi_telemetry
     event-processors:
       - event-merge-processor
   out-kafka-gnmi-state:
     type: kafka
     address: kafka:19092
-    topic: gnmi.state
+    topic: gnmi_state
     event-processors:
       - event-merge-processor
   out-kafka-gnmi-topology:
     type: kafka
     address: kafka:19092
-    topic: gnmi.topology
+    topic: gnmi_topology
     event-processors:
       - event-merge-processor
 
