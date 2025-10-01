@@ -27,6 +27,34 @@ services:
         condition: service_healthy
     command: "subscribe --config /app/gnmic.yml"
 
+  # Use flink in session mode for easier deployment of updates jars during development (production environment should use application mode)
+  jobmanager:
+    image: flink:2.1.0-java17
+    container_name: flink-jobmanager
+    volumes:
+      - ../ndt-core/target:/opt/flink/usrlib:ro # default folder for application mode
+    ports:
+      - "8081:8081"
+    depends_on:
+      - kafka-init
+    command: jobmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+
+  taskmanager:
+    image: flink:2.1.0-java17
+    container_name: flink-taskmanager
+#    deploy:
+#      replicas: 3
+    depends_on:
+      - jobmanager
+    command: taskmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        taskmanager.numberOfTaskSlots: 3
+
   kafka:
     # Use Kafka 4.0.0 because it uses KRaft mode by default (ZooKeeper is deprecated)
     image: apache/kafka:4.0.0
