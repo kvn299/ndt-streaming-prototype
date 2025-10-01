@@ -31,8 +31,11 @@ subscriptions:
       - /interface[name=*]/subinterface[index=*]/statistics/out-packets
       - /interface[name=*]/subinterface[index=*]/statistics/in-discarded-packets
       - /interface[name=*]/subinterface[index=*]/statistics/out-discarded-packets
-      - /interface[name=*]/subinterface[index=*]/statistics/in-error-packets
-      - /interface[name=*]/subinterface[index=*]/statistics/out-error-packets
+
+      # These paths are not supported on platforms 7220 IXR-Dx and 7220 IXR-Hx
+      # Other platforms can not be selected without a license, see: https://containerlab.dev/manual/kinds/srl/#license
+      # - /interface[name=*]/subinterface[index=*]/statistics/in-error-packets
+      # - /interface[name=*]/subinterface[index=*]/statistics/out-error-packets
     stream-mode: sample
     sample-interval: 10s
     # suppress-redundant: false # not supported by SR Linux
@@ -175,7 +178,7 @@ subscriptions:
   # /interface[name=*]/subinterface[index=*]/ipv6/admin-state
   # /system/lldp/interface[name=*]/admin-state
   # /network-instance[name=*]/afts/ipv4-unicast/ipv4-entry[prefix=*]/counters/packets-forwarded
-  # /network-instance[name=*]/afts/next-hop-group[id=*]/next-hop[index=*]/weight # interesting for ECMP but probably out of scope for now
+  # /network-instance[name=*]/afts/next-hop-group[id=*]/next-hop[index=*]/weight # interesting for ECMP but probably out of scope for now - TODO: reconsider!
 
 outputs:
   out-stdout:
@@ -183,31 +186,46 @@ outputs:
     file-type: stdout
     event-processors:
       - event-merge-processor
+      - remove-name-prefix-processor
   out-kafka-gnmi-telemetry:
     type: kafka
     address: kafka:19092
     topic: gnmi_telemetry
     event-processors:
       - event-merge-processor
+      - remove-name-prefix-processor
   out-kafka-gnmi-state:
     type: kafka
     address: kafka:19092
     topic: gnmi_state
     event-processors:
       - event-merge-processor
+      - remove-name-prefix-processor
   out-kafka-gnmi-topology:
     type: kafka
     address: kafka:19092
     topic: gnmi_topology
     event-processors:
       - event-merge-processor
+      - remove-name-prefix-processor
 
 processors:
   # Processor to merge events that have the same tags and timestamp
   # this way it's not necessary to correlate/join separate updates (especially when initially subscribing using on_change mode)
   # else sometimes subscribing to the parent would be preferable even though it generates more noise and a filter would be necessary.
   # Also now it's possible to use multiple fine-grained paths instead of using the parent -> no field drops necessary but still have a combined update
+  # It seems like json_ietf encoding forces this behavior but since we can't use it in our case, we use this event processor
   event-merge-processor:
     event-merge:
       always: false
       debug: false
+  remove-name-prefix-processor:
+    event-strings:
+      value-names:
+        - ".*"
+      transforms:
+        # use replace instead of trim-prefix as it doesn't seem to allow regex
+        - replace:
+            apply-on: "name"
+            old: "^.*[:/_-]"
+            new: ""
