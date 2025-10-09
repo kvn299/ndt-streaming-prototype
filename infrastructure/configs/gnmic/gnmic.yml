@@ -63,8 +63,9 @@ subscriptions:
 
   platform_cpu:
     paths:
-      - /platform/control[slot=*]/cpu[index=*]/total/instant
-      - /platform/control[slot=*]/cpu[index=*]/total/average-1
+      # For now, just subscribe to aggregated result ("all")
+      - /platform/control[slot=*]/cpu[index=all]/total/instant
+      - /platform/control[slot=*]/cpu[index=all]/total/average-1
     stream-mode: sample
     sample-interval: 10s
     outputs:
@@ -118,10 +119,13 @@ subscriptions:
 
   # Next-hop-group table
   # Resolves the next-hop-group (ID) into one or more next-hop indices (necessary for ECMP)
+  # /network-instance[name=default]/afts/next-hop-group[id=*] -> removed because the key-only list is difficult to parse in event-format
+  # changed to alternative path
   aft_next_hop_group:
     paths:
-      - /network-instance[name=default]/afts/next-hop-group[id=*]
-    depth: 2 # need depth 2 to get retrieve next-hops (list entries by index)
+      # Subscribing only to /next-hop-group/next-hops would miss some information (e.g. backup NHG) and does not indicate when the entire next-hop-group object is deleted
+      - /network-instance[name=default]/route-table/next-hop-group[index=*]
+    depth: 2 # To include next-hop-group and its next-hops
     stream-mode: on_change
     outputs:
       - out-stdout
@@ -130,7 +134,7 @@ subscriptions:
   route_table_next_hop:
     paths:
       - /network-instance[name=default]/route-table/next-hop[index=*]
-    depth: 1
+    depth: 3
     stream-mode: on_change
     outputs:
       - out-stdout
@@ -219,6 +223,7 @@ processors:
     event-merge:
       always: false
       debug: false
+  # Remove prefixes to have less work inside flink; does not apply transforms to the deletes array
   remove-name-prefix-processor:
     event-strings:
       value-names:
@@ -227,5 +232,5 @@ processors:
         # use replace instead of trim-prefix as it doesn't seem to allow regex
         - replace:
             apply-on: "name"
-            old: "^.*[:/_-]"
+            old: "^.*[:/]"
             new: ""
