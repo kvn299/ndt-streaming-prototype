@@ -13,6 +13,10 @@ topology:
       kind: nokia_srlinux
       image: ghcr.io/nokia/srlinux:25.7.2
       startup-config: ./configs/srl2.cli
+    srl3:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux:25.7.2
+      startup-config: ./configs/srl3.cli
     lnx1:
       kind: linux
       image: alpine:latest
@@ -31,3 +35,5 @@ topology:
     - endpoints: ["srl1:e1-1", "srl2:e1-1"]
     - endpoints: ["srl1:e1-2", "lnx1:eth1"]
     - endpoints: ["srl2:e1-2", "lnx2:eth1"]
+    - endpoints: ["srl3:e1-1", "srl1:e1-3"]
+    - endpoints: ["srl3:e1-2", "srl2:e1-3"]
