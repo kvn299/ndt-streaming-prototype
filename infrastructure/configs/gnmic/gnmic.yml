@@ -189,40 +189,27 @@ outputs:
     type: file
     file-type: stdout
     event-processors:
-      - event-merge-processor
       - remove-name-prefix-processor
   out-kafka-gnmi-telemetry:
     type: kafka
     address: kafka:19092
     topic: gnmi_telemetry
     event-processors:
-      - event-merge-processor
       - remove-name-prefix-processor
   out-kafka-gnmi-state:
     type: kafka
     address: kafka:19092
     topic: gnmi_state
     event-processors:
-      - event-merge-processor
       - remove-name-prefix-processor
   out-kafka-gnmi-topology:
     type: kafka
     address: kafka:19092
     topic: gnmi_topology
     event-processors:
-      - event-merge-processor
       - remove-name-prefix-processor
 
 processors:
-  # Processor to merge events that have the same tags and timestamp
-  # this way it's not necessary to correlate/join separate updates (especially when initially subscribing using on_change mode)
-  # else sometimes subscribing to the parent would be preferable even though it generates more noise and a filter would be necessary.
-  # Also now it's possible to use multiple fine-grained paths instead of using the parent -> no field drops necessary but still have a combined update
-  # It seems like json_ietf encoding forces this behavior but since we can't use it in our case, we use this event processor
-  event-merge-processor:
-    event-merge:
-      always: false
-      debug: false
   # Remove prefixes to have less work inside flink; does not apply transforms to the deletes array
   remove-name-prefix-processor:
     event-strings:
