@@ -6,7 +6,7 @@ password: NokiaSrl1!
 port: 57401
 timeout: 5s # gRPC timeout after which the connection attempt fails
 insecure: true
-encoding: json # SR Linux json_ietf bug: /interface[name=*]/subinterface[index=*]/ipv4/address[ip-prefix=*] returns no updates
+encoding: json_ietf # SR Linux json_ietf bug fixed: https://github.com/openconfig/gnmic/issues/753
 format: event
 flush-timer: 10s
 address:
@@ -182,7 +182,7 @@ subscriptions:
   # /interface[name=*]/subinterface[index=*]/ipv6/admin-state
   # /system/lldp/interface[name=*]/admin-state
   # /network-instance[name=*]/afts/ipv4-unicast/ipv4-entry[prefix=*]/counters/packets-forwarded
-  # /network-instance[name=*]/afts/next-hop-group[id=*]/next-hop[index=*]/weight # interesting for ECMP but probably out of scope for now - TODO: reconsider!
+  # /network-instance[name=*]/route-table/next-hop-group[index=*]/next-hop[id=*]/weight # interesting for ECMP but probably out of scope for now - TODO: reconsider!
 
 outputs:
   out-stdout:

@@ -15,7 +15,9 @@ services:
 ##    command: ["sleep", "infinity"]
 
   gnmic:
-    image: ghcr.io/openconfig/gnmic:latest
+    # Temporary local image based on the fix for my bug report (kvn299): https://github.com/openconfig/gnmic/issues/753 (issue created by hellt)
+    # Allows to use encoding: json_ietf in conjunction with format: event which raised issues with some paths
+    image: gnmic:0.42.0-fix753 # ghcr.io/openconfig/gnmic:latest
     container_name: gnmic
     volumes:
       - ./configs/gnmic/gnmic.yml:/app/gnmic.yml:ro
