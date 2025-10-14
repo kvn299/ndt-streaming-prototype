@@ -37,6 +37,8 @@ services:
       - ../ndt-core/target:/opt/flink/usrlib:ro # default folder for application mode
     ports:
       - "8081:8081"
+    networks:
+      - ndt-network
     depends_on:
       - kafka-init
     command: jobmanager
@@ -49,6 +51,8 @@ services:
     container_name: flink-taskmanager
 #    deploy:
 #      replicas: 3
+    networks:
+      - ndt-network
     depends_on:
       - jobmanager
     command: taskmanager
