@@ -1,0 +1,44 @@
+package com.github.kvn299.model.events.input.telemetry;
+
+import com.github.kvn299.model.events.input.GnmiEvent;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonProperty;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class PlatformCpuEvent extends GnmiEvent {
+    // Tags, should never be null
+    @NotNull
+    private String controlSlot; // string
+    @NotNull
+    private String cpuIndex; // union(uint64, enumeration (contains all))
+
+    // Values, may be null
+    @Nullable
+    private Integer instant; // uint8 with range 0..100
+    @Nullable
+    private Integer averagePerMinute; // uint8 with range 0..100
+
+    @Override
+    protected void unpackSpecificTags(Map<String, Object> tags) {
+        this.controlSlot = (String) tags.get("control_slot");
+        this.cpuIndex = (String) tags.get("cpu_index");
+    }
+
+    @Override
+    @JsonProperty("values")
+    protected void unpackValues(Map<String, Object> values) {
+        if (values == null) {
+            return;
+        }
+        this.instant = getIntegerValue(values, "instant");
+        this.averagePerMinute = getIntegerValue(values, "average-1");
+    }
+}
