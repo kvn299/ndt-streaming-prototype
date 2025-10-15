@@ -1,0 +1,36 @@
+package com.github.kvn299.model.events.input.state;
+
+import com.github.kvn299.model.events.input.GnmiEvent;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonProperty;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Map;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class InterfaceIpv4AddressEvent extends GnmiEvent {
+    // Tags, should never be null
+    @NotNull
+    private String interfaceName; // string
+    private int subinterfaceIndex; // uint32
+    @NotNull
+    private String addressIpPrefix; // typedef/string ("ipv4-prefix-with-host-bits")
+
+    @Override
+    protected void unpackSpecificTags(Map<String, Object> tags) {
+        this.interfaceName = (String) tags.get("interface_name");
+        this.subinterfaceIndex = getIntegerValue(tags, "subinterface_index");
+        this.addressIpPrefix = (String) tags.get("address_ip-prefix");
+    }
+
+    @Override
+    @JsonProperty("values")
+    protected void unpackValues(Map<String, Object> values) {
+        // No values to unpack for this subscription
+        // Only the address prefix inside the tags is relevant as of right now
+    }
+}
