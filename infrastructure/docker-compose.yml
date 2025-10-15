@@ -51,6 +51,8 @@ services:
     container_name: flink-taskmanager
 #    deploy:
 #      replicas: 3
+    ports:
+      - "5005:5005" # Debug port
     networks:
       - ndt-network
     depends_on:
@@ -60,6 +62,7 @@ services:
       FLINK_PROPERTIES: |
         jobmanager.rpc.address: flink-jobmanager
         taskmanager.numberOfTaskSlots: 3
+        env.java.opts.taskmanager: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
 
   kafka:
     # Use Kafka 4.0.0 because it uses KRaft mode by default (ZooKeeper is deprecated)
