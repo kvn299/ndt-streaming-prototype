@@ -20,10 +20,6 @@ subscriptions:
   # ++++++++++++++++++++++++
 
   subinterface_stats:
-    # Use more fine-grained paths
-    # (In telegraf it was not possible to give a list so the parent was used for less duplicate code.
-    # Here it makes sense because a list of paths can be used and then merged via the event-merge processor.)
-    # Only subscribe to the relevant metrics -> less ressource heavy
     paths:
       - /interface[name=*]/subinterface[index=*]/statistics/in-octets
       - /interface[name=*]/subinterface[index=*]/statistics/out-octets
@@ -121,7 +117,7 @@ subscriptions:
   # Resolves the next-hop-group (ID) into one or more next-hop indices (necessary for ECMP)
   # /network-instance[name=default]/afts/next-hop-group[id=*] -> removed because the key-only list is difficult to parse in event-format
   # changed to alternative path
-  aft_next_hop_group:
+  route_table_next_hop_group:
     paths:
       # Subscribing only to /next-hop-group/next-hops would miss some information (e.g. backup NHG) and does not indicate when the entire next-hop-group object is deleted
       - /network-instance[name=default]/route-table/next-hop-group[index=*]
@@ -171,7 +167,7 @@ subscriptions:
   lldp_neighbors:
     paths:
       - /system/lldp/interface[name=*]/neighbor[id=*]
-    depth: 1
+    depth: 3
     stream-mode: on_change
     outputs:
       - out-stdout
@@ -190,24 +186,28 @@ outputs:
     file-type: stdout
     event-processors:
       - remove-name-prefix-processor
+      - remove-value-prefix-processor
   out-kafka-gnmi-telemetry:
     type: kafka
     address: kafka:19092
     topic: gnmi_telemetry
     event-processors:
       - remove-name-prefix-processor
+      - remove-value-prefix-processor
   out-kafka-gnmi-state:
     type: kafka
     address: kafka:19092
     topic: gnmi_state
     event-processors:
       - remove-name-prefix-processor
+      - remove-value-prefix-processor
   out-kafka-gnmi-topology:
     type: kafka
     address: kafka:19092
     topic: gnmi_topology
     event-processors:
       - remove-name-prefix-processor
+      - remove-value-prefix-processor
 
 processors:
   # Remove prefixes to have less work inside flink; does not apply transforms to the deletes array
@@ -216,8 +216,19 @@ processors:
       value-names:
         - ".*"
       transforms:
-        # use replace instead of trim-prefix as it doesn't seem to allow regex
+        # Use replace instead of trim-prefix as it doesn't seem to allow regex (can only provide a prefix to replace)
         - replace:
             apply-on: "name"
             old: "^.*[:/]"
+            new: ""
+  # Removes the prefixes of values of explicitly defined paths (necessary for identityrefs).
+  remove-value-prefix-processor:
+    event-strings:
+      value-names:
+        - "/srl_nokia-network-instance:network-instance/srl_nokia-aft:afts/ipv4-unicast/ipv4-entry/origin-protocol$"
+        - "/srl_nokia-network-instance:network-instance/route-table/srl_nokia-ip-route-tables:next-hop/type$"
+      transforms:
+        - replace:
+            apply-on: "value"
+            old: "^[^:]+:" # Matches until first colon (including), alternative: "^[A-Za-z_][A-Za-z0-9_\-]*:"
             new: ""
