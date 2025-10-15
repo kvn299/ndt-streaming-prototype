@@ -1,9 +1,13 @@
 package com.github.kvn299.model.events.input;
 
+import com.github.kvn299.model.events.input.state.*;
 import com.github.kvn299.model.events.input.telemetry.IcmpStatsEvent;
 import com.github.kvn299.model.events.input.telemetry.PlatformCpuEvent;
 import com.github.kvn299.model.events.input.telemetry.PlatformMemoryEvent;
 import com.github.kvn299.model.events.input.telemetry.SubinterfaceStatsEvent;
+import com.github.kvn299.model.events.input.topology.InterfaceOperStateEvent;
+import com.github.kvn299.model.events.input.topology.LldpNeighborsEvent;
+import com.github.kvn299.model.events.input.topology.SubinterfaceOperStateEvent;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.*;
@@ -28,6 +32,18 @@ import java.util.Map;
         @JsonSubTypes.Type(value = IcmpStatsEvent.class, name = "icmp_stats"),
         @JsonSubTypes.Type(value = PlatformMemoryEvent.class, name = "platform_memory"),
         @JsonSubTypes.Type(value = PlatformCpuEvent.class, name = "platform_cpu"),
+        // State events
+        @JsonSubTypes.Type(value = InterfaceAdminStateEvent.class, name = "interface_admin_state"),
+        @JsonSubTypes.Type(value = SubinterfaceAdminStateEvent.class, name = "subinterface_admin_state"),
+        @JsonSubTypes.Type(value = InterfaceIpv4AddressEvent.class, name = "interface_ipv4_address"),
+        @JsonSubTypes.Type(value = AftIpv4EntryEvent.class, name = "aft_ipv4_entry"),
+        @JsonSubTypes.Type(value = RouteTableNextHopGroupEvent.class, name = "route_table_next_hop_group"),
+        @JsonSubTypes.Type(value = RouteTableNextHopEvent.class, name = "route_table_next_hop"),
+        @JsonSubTypes.Type(value = SystemNameEvent.class, name = "system_name"),
+        // Topology events
+        @JsonSubTypes.Type(value = InterfaceOperStateEvent.class, name = "interface_oper_state"),
+        @JsonSubTypes.Type(value = SubinterfaceOperStateEvent.class, name = "subinterface_oper_state"),
+        @JsonSubTypes.Type(value = LldpNeighborsEvent.class, name = "lldp_neighbors"),
 })
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Getter

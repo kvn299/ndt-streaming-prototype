@@ -1,0 +1,40 @@
+package com.github.kvn299.model.events.input.topology;
+
+import com.github.kvn299.model.events.input.GnmiEvent;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonProperty;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Map;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class SubinterfaceOperStateEvent extends GnmiEvent {
+    // Tags, should never be null
+    @NotNull
+    private String interfaceName; // string
+    @NotNull
+    private String subinterfaceName; // string
+
+
+    // Values, may be null
+    private OperState operState; // is never null because as of right now the subscription is only on this leaf
+
+    @Override
+    protected void unpackSpecificTags(Map<String, Object> tags) {
+        this.interfaceName = (String) tags.get("sub-interface_name");
+        this.interfaceName = (String) tags.get("interface_name");
+    }
+
+    @Override
+    @JsonProperty("values")
+    protected void unpackValues(Map<String, Object> values) {
+        if (values == null) {
+            return;
+        }
+        this.operState = OperState.fromValue((String) values.get("oper-state"));
+    }
+}

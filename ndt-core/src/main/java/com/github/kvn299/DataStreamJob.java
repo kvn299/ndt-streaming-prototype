@@ -31,7 +31,6 @@ public class DataStreamJob {
 
         // Flatten the arrays of events into individual events
         DataStream<GnmiEvent> events = eventArrays.flatMap((FlatMapFunction<GnmiEvent[], GnmiEvent>) (eventArray, out) -> {
-            // Emit each event from the array individually
             for (GnmiEvent event : eventArray) {
                 out.collect(event);
             }
