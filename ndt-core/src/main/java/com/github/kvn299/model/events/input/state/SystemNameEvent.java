@@ -30,6 +30,6 @@ public class SystemNameEvent extends GnmiEvent {
             return;
         }
         this.hostName = (String) values.get("host-name");
-        this.hostName = (String) values.get("domain-name");
+        this.domainName = (String) values.get("domain-name");
     }
 }
