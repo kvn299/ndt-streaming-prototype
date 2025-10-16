@@ -21,7 +21,7 @@ class InterfaceIpv4AddressEventTest {
     }
 
     @Test
-    void shouldDeserializeIntoInterfaceIpv4AddressEvent() throws IOException {
+    void shouldDeserializeIntoInterfaceIpv4AddressEvent_whenInputIsValid() throws IOException {
         String json = """
                 [
                     {

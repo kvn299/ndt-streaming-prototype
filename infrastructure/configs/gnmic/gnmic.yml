@@ -186,29 +186,29 @@ outputs:
     type: file
     file-type: stdout
     event-processors:
-      - remove-name-prefix-processor
       - remove-value-prefix-processor
+      - remove-name-prefix-processor
   out-kafka-gnmi-telemetry:
     type: kafka
     address: kafka:19092
     topic: gnmi_telemetry
     event-processors:
-      - remove-name-prefix-processor
       - remove-value-prefix-processor
+      - remove-name-prefix-processor
   out-kafka-gnmi-state:
     type: kafka
     address: kafka:19092
     topic: gnmi_state
     event-processors:
-      - remove-name-prefix-processor
       - remove-value-prefix-processor
+      - remove-name-prefix-processor
   out-kafka-gnmi-topology:
     type: kafka
     address: kafka:19092
     topic: gnmi_topology
     event-processors:
-      - remove-name-prefix-processor
       - remove-value-prefix-processor
+      - remove-name-prefix-processor
 
 processors:
   # Remove prefixes to have less work inside flink; does not apply transforms to the deletes array
