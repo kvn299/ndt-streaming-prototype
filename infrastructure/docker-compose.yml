@@ -30,7 +30,7 @@ services:
     command: "subscribe --config /app/gnmic.yml"
 
   # Use flink in session mode for easier deployment of updates jars during development (production environment should use application mode)
-  jobmanager:
+  flink-jobmanager:
     image: flink:2.1.0-java17
     container_name: flink-jobmanager
     volumes:
@@ -46,7 +46,7 @@ services:
       FLINK_PROPERTIES: |
         jobmanager.rpc.address: flink-jobmanager
 
-  taskmanager:
+  flink-taskmanager:
     image: flink:2.1.0-java17
     container_name: flink-taskmanager
 #    deploy:
@@ -56,7 +56,7 @@ services:
     networks:
       - ndt-network
     depends_on:
-      - jobmanager
+      - flink-jobmanager
     command: taskmanager
     environment:
       FLINK_PROPERTIES: |
