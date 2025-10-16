@@ -71,15 +71,14 @@ public abstract class GnmiEvent {
         unmappedFields.put(key, value);
     }
 
+    @SuppressWarnings("unused")
     @JsonProperty("tags")
     protected void unpackTags(Map<String, Object> tags) {
         if (tags == null) {
             return;
         }
-
         // Extract common source fields
         this.source = (String) tags.get("source");
-
         // Call method for subclass-specific tags
         unpackSpecificTags(tags);
     }
