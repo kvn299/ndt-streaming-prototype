@@ -20,7 +20,7 @@ class SubinterfaceAdminStateEventTest {
     }
 
     @Test
-    void shouldDeserializeIntoSubinterfaceAdminStateEvent_whenAdminStateIsEnable() throws IOException {
+    void shouldDeserializeIntoSubinterfaceAdminStateEvents_whenAdminStateIsEnable() throws IOException {
         String json = """
                 [
                     {

@@ -20,7 +20,7 @@ class InterfaceAdminStateEventTest {
     }
 
     @Test
-    void shouldDeserializeIntoInterfaceAdminStateEvent_whenAdminStateIsEnable() throws IOException {
+    void shouldDeserializeIntoInterfaceAdminStateEvents_whenAdminStateIsEnable() throws IOException {
         String json = """
                 [
                     {
@@ -52,7 +52,7 @@ class InterfaceAdminStateEventTest {
     }
 
     @Test
-    void shouldDeserializeIntoInterfaceAdminStateEvent_whenAdminStateIsDisable() throws IOException {
+    void shouldDeserializeIntoInterfaceAdminStateEvents_whenAdminStateIsDisable() throws IOException {
         String json = """
                 [
                     {
@@ -82,7 +82,7 @@ class InterfaceAdminStateEventTest {
     }
 
     @Test
-    void shouldDeserializeIntoInterfaceAdminStateEvent_whenArrayContainsMultiple() throws IOException {
+    void shouldDeserializeIntoInterfaceAdminStateEvents_whenArrayContainsMultiple() throws IOException {
         String json = """
                 [
                     {
