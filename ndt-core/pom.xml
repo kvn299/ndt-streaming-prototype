@@ -113,6 +113,14 @@ under the License.
             <artifactId>annotations</artifactId>
             <version>26.0.2-1</version>
         </dependency>
+
+		<!-- Test Dependencies -->
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>6.0.0</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
