@@ -12,6 +12,7 @@ flush-timer: 10s
 address:
   - srl1:57401
   - srl2:57401
+  - srl3:57401
 
 subscriptions:
 
