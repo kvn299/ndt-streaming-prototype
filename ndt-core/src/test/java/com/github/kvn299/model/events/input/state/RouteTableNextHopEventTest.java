@@ -59,7 +59,7 @@ class RouteTableNextHopEventTest {
     }
 
     @Test
-    void shouldDeserializeIntoRouteTableNextHopEvent_whenInputIsValid_typeIsIndirect_ArrayContainsMultiple() throws IOException {
+    void shouldDeserializeIntoRouteTableNextHopEvents_whenArrayContainsMultiple() throws IOException {
         String json = """
                 [
                     {

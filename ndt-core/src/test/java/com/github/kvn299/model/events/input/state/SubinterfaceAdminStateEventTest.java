@@ -54,7 +54,7 @@ class SubinterfaceAdminStateEventTest {
     }
 
     @Test
-    void shouldDeserializeIntoSubinterfaceAdminStateEvent_whenArrayContainsMultiple() throws IOException {
+    void shouldDeserializeIntoSubinterfaceAdminStateEvents_whenArrayContainsMultiple() throws IOException {
         String json = """
                 [
                     {
