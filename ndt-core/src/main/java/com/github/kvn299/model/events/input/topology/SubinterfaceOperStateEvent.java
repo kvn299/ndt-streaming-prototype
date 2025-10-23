@@ -16,8 +16,7 @@ public class SubinterfaceOperStateEvent extends GnmiEvent {
     // Tags, should never be null
     @NotNull
     private String interfaceName; // string
-    @NotNull
-    private String subinterfaceName; // string
+    private int subinterfaceIndex; // uint32
 
 
     // Values, may be null
@@ -25,8 +24,8 @@ public class SubinterfaceOperStateEvent extends GnmiEvent {
 
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
-        this.interfaceName = (String) tags.get("sub-interface_name");
         this.interfaceName = (String) tags.get("interface_name");
+        this.subinterfaceIndex = getIntegerValue(tags, "subinterface_index");
     }
 
     @Override
