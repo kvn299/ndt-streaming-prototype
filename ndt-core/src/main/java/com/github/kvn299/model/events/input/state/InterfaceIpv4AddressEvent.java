@@ -4,6 +4,7 @@ import com.github.kvn299.model.events.input.GnmiEvent;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.apache.commons.collections.MapUtils;
 import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonProperty;
 import org.jetbrains.annotations.NotNull;
 
@@ -23,7 +24,7 @@ public class InterfaceIpv4AddressEvent extends GnmiEvent {
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
         this.interfaceName = (String) tags.get("interface_name");
-        this.subinterfaceIndex = getIntegerValue(tags, "subinterface_index");
+        this.subinterfaceIndex = MapUtils.getIntValue(tags, "subinterface_index"); // use MapUtils because we map to int and not Integer
         this.addressIpPrefix = (String) tags.get("address_ip-prefix");
     }
 

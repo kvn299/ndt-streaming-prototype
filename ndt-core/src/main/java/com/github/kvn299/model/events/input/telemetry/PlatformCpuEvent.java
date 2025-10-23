@@ -1,6 +1,7 @@
 package com.github.kvn299.model.events.input.telemetry;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -38,7 +39,7 @@ public class PlatformCpuEvent extends GnmiEvent {
         if (values == null) {
             return;
         }
-        this.instant = getIntegerValue(values, "instant");
-        this.averagePerMinute = getIntegerValue(values, "average-1");
+        this.instant = DeserializationUtil.getIntegerValue(values, "instant");
+        this.averagePerMinute = DeserializationUtil.getIntegerValue(values, "average-1");
     }
 }

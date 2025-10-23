@@ -1,6 +1,7 @@
 package com.github.kvn299.model.events.input.state;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -42,7 +43,7 @@ public class AftIpv4EntryEvent extends GnmiEvent {
         if (values == null) {
             return;
         }
-        this.nextHopGroup = getLongValue(values, "next-hop-group");
+        this.nextHopGroup = DeserializationUtil.getLongValue(values, "next-hop-group");
         this.nextHopGroupNetworkInstance = (String) values.get("next-hop-group-network-instance");
         this.originProtocol = (String) values.get("origin-protocol");
     }

@@ -1,9 +1,11 @@
 package com.github.kvn299.model.events.input.state;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.apache.commons.collections.MapUtils;
 import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonProperty;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -38,8 +40,8 @@ public class RouteTableNextHopGroupEvent extends GnmiEvent {
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
         this.networkInstanceName = (String) tags.get("network-instance_name");
-        this.nextHopGroupIndex = getLongValue(tags, "next-hop-group_index");
-        this.nextHopId = getIntegerValue(tags, "next-hop_id");
+        this.nextHopGroupIndex = MapUtils.getLongValue(tags, "next-hop-group_index"); // use MapUtils because we map to long and not Long
+        this.nextHopId = DeserializationUtil.getIntegerValue(tags, "next-hop_id");
     }
 
     @Override
@@ -48,8 +50,8 @@ public class RouteTableNextHopGroupEvent extends GnmiEvent {
         if (values == null) {
             return;
         }
-        this.backupActive = getBooleanValue(values, "backup-active");
-        this.backupNextHopGroup = getLongValue(values, "backup-next-hop-group");
-        this.nextHop =  getLongValue(values, "next-hop");
+        this.backupActive = DeserializationUtil.getBooleanValue(values, "backup-active");
+        this.backupNextHopGroup = DeserializationUtil.getLongValue(values, "backup-next-hop-group");
+        this.nextHop =  DeserializationUtil.getLongValue(values, "next-hop");
     }
 }

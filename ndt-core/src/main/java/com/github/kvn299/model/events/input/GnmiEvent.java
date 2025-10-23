@@ -87,29 +87,4 @@ public abstract class GnmiEvent {
     protected abstract void unpackSpecificTags(Map<String, Object> tags);
 
     protected abstract void unpackValues(Map<String, Object> values);
-
-    // Helper methods for extracting typed values from maps
-    // Values are converted to String first via toString() to handle different JSON types (String, Number, Boolean)
-    // This provides a uniform way of converting regardless of how gNMI sends the JSON (since JSON_IETF encoding can't be used as of right now - see gnmic.yml)
-
-    // Extract Long from value in map
-    // Returns null if key missing or value is null
-    protected Long getLongValue(Map<String, Object> values, String key) {
-        Object value = values.get(key);
-        return value != null ? Long.valueOf(value.toString()) : null;
-    }
-
-    // Extract Integer from value in map
-    // Returns null if key missing or value is null
-    protected Integer getIntegerValue(Map<String, Object> values, String key) {
-        Object value = values.get(key);
-        return value != null ? Integer.valueOf(value.toString()) : null;
-    }
-
-    // Extract Boolean from value in map
-    // Returns null if key missing or value is null
-    protected Boolean getBooleanValue(Map<String, Object> values, String key) {
-        Object value = values.get(key);
-        return value != null ? Boolean.valueOf(value.toString()) : null;
-    }
 }

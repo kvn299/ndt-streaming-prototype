@@ -1,6 +1,7 @@
 package com.github.kvn299.model.events.input.telemetry;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -40,8 +41,8 @@ public class IcmpStatsEvent extends GnmiEvent {
         if (values == null) {
             return;
         }
-        this.inPackets = getLongValue(values, "in-packets");
-        this.outPackets = getLongValue(values, "out-packets");
-        this.outErrorPackets = getLongValue(values, "out-error-packets");
+        this.inPackets = DeserializationUtil.getLongValue(values, "in-packets");
+        this.outPackets = DeserializationUtil.getLongValue(values, "out-packets");
+        this.outErrorPackets = DeserializationUtil.getLongValue(values, "out-error-packets");
     }
 }

@@ -1,9 +1,11 @@
 package com.github.kvn299.model.events.input.state;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.apache.commons.collections.MapUtils;
 import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonProperty;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -34,7 +36,7 @@ public class RouteTableNextHopEvent extends GnmiEvent {
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
         this.networkInstanceName = (String) tags.get("network-instance_name");
-        this.nextHopIndex = getLongValue(tags, "next-hop_index");
+        this.nextHopIndex = MapUtils.getLongValue(tags, "next-hop_index"); // use MapUtils because we map to long and not Long
     }
 
     @Override
@@ -45,8 +47,8 @@ public class RouteTableNextHopEvent extends GnmiEvent {
         }
         this.type = FibNexthopType.fromValue((String) values.get("type"));
         this.subinterface = (String) values.get("subinterface");
-        this.nextHopGroup = getLongValue(values, "next-hop-group");
-        this.resolved = getBooleanValue(values, "resolved");
-        this.resourceAllocationFailed = getBooleanValue(values, "resource-allocation-failed");
+        this.nextHopGroup = DeserializationUtil.getLongValue(values, "next-hop-group");
+        this.resolved = DeserializationUtil.getBooleanValue(values, "resolved");
+        this.resourceAllocationFailed = DeserializationUtil.getBooleanValue(values, "resource-allocation-failed");
     }
 }

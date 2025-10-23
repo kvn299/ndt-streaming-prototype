@@ -1,6 +1,7 @@
 package com.github.kvn299.model.events.input.telemetry;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -35,7 +36,7 @@ public class PlatformMemoryEvent extends GnmiEvent {
         if (values == null) {
             return;
         }
-        this.utilization = getLongValue(values, "utilization");
-        this.free = getLongValue(values, "free");
+        this.utilization = DeserializationUtil.getLongValue(values, "utilization");
+        this.free = DeserializationUtil.getLongValue(values, "free");
     }
 }
