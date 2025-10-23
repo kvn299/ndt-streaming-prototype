@@ -6,7 +6,7 @@ import java.util.Map;
  * Utility class for extracting typed values from maps during deserialization.
  * Helper methods for extracting typed values from maps.
  * Values are converted to String first via toString() to handle different JSON types (String, Number, Boolean).
- * This provides a uniform way of converting regardless of how gNMI sends the JSON (since JSON_IETF encoding can't be used as of right now - see gnmic.yml).
+ * This provides a uniform way of converting regardless of how gNMI sends the JSON (since JSON_IETF encoding with event formatting was not possible at first).
  */
 public final class DeserializationUtil {
 
