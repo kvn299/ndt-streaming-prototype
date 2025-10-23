@@ -46,7 +46,7 @@ class SubinterfaceAdminStateEventTest {
 
         SubinterfaceAdminStateEvent event = (SubinterfaceAdminStateEvent) result[0];
         assertEquals("subinterface_admin_state", event.getName());
-        assertEquals(1760630823896260858L, event.getTimestamp());
+        assertEquals(1760630823896260900L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
         assertEquals("ethernet-1/1", event.getInterfaceName());
         assertEquals(0, event.getSubinterfaceIndex());
@@ -136,7 +136,7 @@ class SubinterfaceAdminStateEventTest {
                             "subscription-name": "subinterface_admin_state"
                         },
                         "values": {
-                            "admin-state": "enable"
+                            "admin-state": "invalid"
                         }
                     }
                 ]

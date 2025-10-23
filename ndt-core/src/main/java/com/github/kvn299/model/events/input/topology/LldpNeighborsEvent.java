@@ -38,7 +38,7 @@ public class LldpNeighborsEvent extends GnmiEvent {
     protected void unpackSpecificTags(Map<String, Object> tags) {
         this.neighborId = (String) tags.get("neighbor_id");
         this.interfaceName = (String) tags.get("interface_name");
-        this.capabilityName = LldpSystemCapability.valueOf((String) tags.get("capability_name"));
+        this.capabilityName = LldpSystemCapability.fromValue((String) tags.get("capability_name"));
     }
 
     @Override
@@ -50,7 +50,7 @@ public class LldpNeighborsEvent extends GnmiEvent {
         this.systemName = (String) values.get("system-name");
         this.portId = (String) values.get("port-id");
         this.chassisId = (String) values.get("chassis-id");
-        this.portIdType = PortIdType.fromValue((String) values.get("port-type-id"));
-        this.chassisIdType = ChassisIdType.fromValue((String) values.get("chassis-type-id"));
+        this.portIdType = PortIdType.fromValue((String) values.get("port-id-type"));
+        this.chassisIdType = ChassisIdType.fromValue((String) values.get("chassis-id-type"));
     }
 }

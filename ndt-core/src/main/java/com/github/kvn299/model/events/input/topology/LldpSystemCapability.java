@@ -1,74 +1,49 @@
 package com.github.kvn299.model.events.input.topology;
 
-import lombok.Getter;
-
-import java.util.HashMap;
-import java.util.Map;
-
-@Getter
 public enum LldpSystemCapability {
 
     // Other capability not specified
-    OTHER("other"),
+    OTHER,
 
     // Repeater capability
-    REPEATER("repeater"),
+    REPEATER,
 
     // MAC bridge capability
-    MAC_BRIDGE("mac-bridge"),
+    MAC_BRIDGE,
 
     // WLAN access point capability
-    WLAN_ACCESS_POINT("wlan-access-point"),
+    WLAN_ACCESS_POINT,
 
     // Router
-    ROUTER("router"),
+    ROUTER,
 
     // Telephone capability
-    TELEPHONE("telephone"),
+    TELEPHONE,
 
     // DOCSIS cable device
-    DOCSIS_CABLE_DEVICE("docsis-cable-device"),
+    DOCSIS_CABLE_DEVICE,
 
     // Station only capability, for devices that implement only an end station capability, and for which none of the other capabilities apply
-    STATION_ONLY("station-only"),
+    STATION_ONLY,
 
     // C-VLAN component of a VLAN Bridge
-    C_VLAN("c-vlan"),
+    C_VLAN,
 
     // S-VLAN component of a VLAN Bridge
-    S_VLAN("s-vlan"),
+    S_VLAN,
 
     // Two-port MAC Relay (TPMR) capability
-    TWO_PORT_MAC_RELAY("two-port-mac-relay");
-
-    private static final Map<String, LldpSystemCapability> VALUE_MAP = new HashMap<>();
-
-    private final String value;
-
-    static {
-        for (LldpSystemCapability capability : LldpSystemCapability.values()) {
-            VALUE_MAP.put(capability.value, capability);
-        }
-    }
-
-    LldpSystemCapability(String value) {
-        this.value = value;
-    }
+    TWO_PORT_MAC_RELAY;
 
     // Parse from value, returns null if input is null, throws IllegalArgumentException if value doesn't match any known type
     public static LldpSystemCapability fromValue(String value) {
         if (value == null) {
             return null;
         }
-        LldpSystemCapability result = VALUE_MAP.get(value);
-        if (result == null) {
+        try {
+            return LldpSystemCapability.valueOf(value);
+        } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Unknown LldpSystemCapability value: " + value);
         }
-        return result;
-    }
-
-    @Override
-    public String toString() {
-        return value;
     }
 }
