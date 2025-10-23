@@ -55,6 +55,7 @@ class RouteTableNextHopEventTest {
         assertEquals(52317175743L, event.getNextHopIndex());
         assertEquals(FibNexthopType.DIRECT, event.getType());
         assertEquals("ethernet-1/2.0", event.getSubinterface());
+        assertNotNull(event.getResourceAllocationFailed());
         assertFalse(event.getResourceAllocationFailed());
     }
 
@@ -116,10 +117,12 @@ class RouteTableNextHopEventTest {
         // First event: type indirect
         RouteTableNextHopEvent event1 = (RouteTableNextHopEvent) result[0];
         assertEquals(FibNexthopType.INDIRECT, event1.getType());
+        assertNotNull(event1.getResourceAllocationFailed());
         assertFalse(event1.getResourceAllocationFailed());
 
         // Second event: resolved true
         RouteTableNextHopEvent event2 = (RouteTableNextHopEvent) result[1];
+        assertNotNull(event2.getResolved());
         assertTrue(event2.getResolved());
 
         // Third event: next-hop-group
@@ -152,6 +155,7 @@ class RouteTableNextHopEventTest {
 
         RouteTableNextHopEvent event = (RouteTableNextHopEvent) result[0];
         assertEquals(FibNexthopType.EXTRACT, event.getType());
+        assertNotNull(event.getResourceAllocationFailed());
         assertFalse(event.getResourceAllocationFailed());
         assertNull(event.getSubinterface());
     }

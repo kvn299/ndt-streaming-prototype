@@ -52,6 +52,7 @@ class RouteTableNextHopGroupEventTest {
         assertEquals("default", event.getNetworkInstanceName());
         assertEquals(52317175751L, event.getNextHopGroupIndex());
         assertNull(event.getNextHopId());
+        assertNotNull(event.getBackupActive());
         assertFalse(event.getBackupActive());
         assertEquals(0L, event.getBackupNextHopGroup());
     }
@@ -148,6 +149,7 @@ class RouteTableNextHopGroupEventTest {
         RouteTableNextHopGroupEvent event1 = (RouteTableNextHopGroupEvent) result[0];
         assertEquals(52317175752L, event1.getNextHopGroupIndex());
         assertNull(event1.getNextHopId());
+        assertNotNull(event1.getBackupActive());
         assertFalse(event1.getBackupActive());
         assertEquals(0L, event1.getBackupNextHopGroup());
 
