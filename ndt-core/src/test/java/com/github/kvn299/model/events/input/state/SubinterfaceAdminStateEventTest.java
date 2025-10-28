@@ -28,6 +28,7 @@ class SubinterfaceAdminStateEventTest {
                         "timestamp": 1760630823896260900,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_admin_state"
@@ -48,6 +49,7 @@ class SubinterfaceAdminStateEventTest {
         assertEquals("subinterface_admin_state", event.getName());
         assertEquals(1760630823896260900L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
+        assertEquals("srl3", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());
         assertEquals(0, event.getSubinterfaceIndex());
         assertEquals(AdminState.ENABLE, event.getAdminState());
@@ -62,6 +64,7 @@ class SubinterfaceAdminStateEventTest {
                         "timestamp": 1760630823461042000,
                         "tags": {
                             "interface_name": "ethernet-1/2",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_admin_state"
@@ -75,6 +78,7 @@ class SubinterfaceAdminStateEventTest {
                         "timestamp": 1760630823461042000,
                         "tags": {
                             "interface_name": "ethernet-1/3",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_admin_state"
@@ -88,6 +92,7 @@ class SubinterfaceAdminStateEventTest {
                         "timestamp": 1760630823461042000,
                         "tags": {
                             "interface_name": "mgmt0",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_admin_state"
@@ -131,6 +136,7 @@ class SubinterfaceAdminStateEventTest {
                         "timestamp": 1760630823896260900,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_admin_state"

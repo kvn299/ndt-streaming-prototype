@@ -28,6 +28,7 @@ class InterfaceOperStateEventTest {
                         "timestamp": 1760630823432277639,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl2",
                             "source": "srl2:57401",
                             "subscription-name": "interface_oper_state"
                         },
@@ -47,6 +48,7 @@ class InterfaceOperStateEventTest {
         assertEquals("interface_oper_state", event.getName());
         assertEquals(1760630823432277639L, event.getTimestamp());
         assertEquals("srl2:57401", event.getSource());
+        assertEquals("srl2", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());
         assertEquals(OperState.UP, event.getOperState());
     }
@@ -60,6 +62,7 @@ class InterfaceOperStateEventTest {
                         "timestamp": 1760630823432277639,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "interface_oper_state"
                         },
@@ -72,6 +75,7 @@ class InterfaceOperStateEventTest {
                         "timestamp": 1760630823432277640,
                         "tags": {
                             "interface_name": "ethernet-1/2",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "interface_oper_state"
                         },
@@ -106,6 +110,7 @@ class InterfaceOperStateEventTest {
                         "timestamp": 1760630823432277639,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "interface_oper_state"
                         },

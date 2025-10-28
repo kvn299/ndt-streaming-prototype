@@ -29,6 +29,7 @@ class PlatformMemoryEventTest {
                         "timestamp": 1760630843475434129,
                         "tags": {
                             "control_slot": "A",
+                            "node-id": "srl2",
                             "source": "srl2:57401",
                             "subscription-name": "platform_memory"
                         },
@@ -49,6 +50,7 @@ class PlatformMemoryEventTest {
         assertEquals("platform_memory", event.getName());
         assertEquals(1760630843475434129L, event.getTimestamp());
         assertEquals("srl2:57401", event.getSource());
+        assertEquals("srl2", event.getNodeId());
         assertEquals("A", event.getControlSlot());
         assertEquals(6454054912L, event.getFree());
         assertEquals(61L, event.getUtilization());
@@ -63,6 +65,7 @@ class PlatformMemoryEventTest {
                         "timestamp": 1760630843475434129,
                         "tags": {
                             "control_slot": "A",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "platform_memory"
                         },
@@ -76,6 +79,7 @@ class PlatformMemoryEventTest {
                         "timestamp": 1760630843475434129,
                         "tags": {
                             "control_slot": "B",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "platform_memory"
                         },
@@ -95,12 +99,14 @@ class PlatformMemoryEventTest {
 
         PlatformMemoryEvent event1 = (PlatformMemoryEvent) result[0];
         assertEquals("srl1:57401", event1.getSource());
+        assertEquals("srl1", event1.getNodeId());
         assertEquals("A", event1.getControlSlot());
         assertEquals(5368709120L, event1.getFree());
         assertEquals(55L, event1.getUtilization());
 
         PlatformMemoryEvent event2 = (PlatformMemoryEvent) result[1];
         assertEquals("srl3:57401", event2.getSource());
+        assertEquals("srl3", event2.getNodeId());
         assertEquals("B", event2.getControlSlot());
         assertEquals(7516192768L, event2.getFree());
         assertEquals(72L, event2.getUtilization());

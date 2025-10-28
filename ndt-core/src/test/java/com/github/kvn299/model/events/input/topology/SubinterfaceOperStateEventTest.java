@@ -28,6 +28,7 @@ class SubinterfaceOperStateEventTest {
                         "timestamp": 1760630823415405026,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_oper_state"
@@ -48,6 +49,7 @@ class SubinterfaceOperStateEventTest {
         assertEquals("subinterface_oper_state", event.getName());
         assertEquals(1760630823415405026L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
+        assertEquals("srl3", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());
         assertEquals(0, event.getSubinterfaceIndex());
         assertEquals(OperState.UP, event.getOperState());
@@ -62,6 +64,7 @@ class SubinterfaceOperStateEventTest {
                         "timestamp": 1760630823415405026,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_oper_state"
@@ -75,6 +78,7 @@ class SubinterfaceOperStateEventTest {
                         "timestamp": 1760630823415405027,
                         "tags": {
                             "interface_name": "ethernet-1/2",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "5",
                             "subscription-name": "subinterface_oper_state"
@@ -112,6 +116,7 @@ class SubinterfaceOperStateEventTest {
                         "timestamp": 1760630823415405026,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_oper_state"

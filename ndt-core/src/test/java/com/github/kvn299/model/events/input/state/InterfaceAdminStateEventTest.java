@@ -28,6 +28,7 @@ class InterfaceAdminStateEventTest {
                         "timestamp": 1760630823670083000,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "interface_admin_state"
                         },
@@ -47,6 +48,7 @@ class InterfaceAdminStateEventTest {
         assertEquals("interface_admin_state", event.getName());
         assertEquals(1760630823670083000L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
+        assertEquals("srl3", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());
         assertEquals(AdminState.ENABLE, event.getAdminState());
     }
@@ -60,6 +62,7 @@ class InterfaceAdminStateEventTest {
                         "timestamp": 1760630823670686500,
                         "tags": {
                             "interface_name": "ethernet-1/17",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "interface_admin_state"
                         },
@@ -90,6 +93,7 @@ class InterfaceAdminStateEventTest {
                         "timestamp": 1760630823670434000,
                         "tags": {
                             "interface_name": "ethernet-1/2",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "interface_admin_state"
                         },
@@ -102,6 +106,7 @@ class InterfaceAdminStateEventTest {
                         "timestamp": 1760630823670434000,
                         "tags": {
                             "interface_name": "ethernet-1/3",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "interface_admin_state"
                         },
@@ -136,6 +141,7 @@ class InterfaceAdminStateEventTest {
                         "timestamp": 1760630823670083000,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "interface_admin_state"
                         },

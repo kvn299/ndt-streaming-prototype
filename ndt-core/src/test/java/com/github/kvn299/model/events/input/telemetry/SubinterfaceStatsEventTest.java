@@ -29,6 +29,7 @@ class SubinterfaceStatsEventTest {
                         "timestamp": 1760630823614081748,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_stats"
@@ -56,6 +57,7 @@ class SubinterfaceStatsEventTest {
         assertEquals("subinterface_stats", event.getName());
         assertEquals(1760630823614081748L, event.getTimestamp());
         assertEquals("srl1:57401", event.getSource());
+        assertEquals("srl1", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());
         assertEquals(0, event.getSubinterfaceIndex());
         assertEquals(280L, event.getInOctets());
@@ -77,6 +79,7 @@ class SubinterfaceStatsEventTest {
                         "timestamp": 1760630823614081748,
                         "tags": {
                             "interface_name": "ethernet-1/1",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_stats"
@@ -91,6 +94,7 @@ class SubinterfaceStatsEventTest {
                         "timestamp": 1760630823614447386,
                         "tags": {
                             "interface_name": "ethernet-1/2",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subinterface_index": "0",
                             "subscription-name": "subinterface_stats"

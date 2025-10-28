@@ -29,6 +29,7 @@ class RouteTableNextHopGroupEventTest {
                         "tags": {
                             "network-instance_name": "default",
                             "next-hop-group_index": "52317175751",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "route_table_next_hop_group"
                         },
@@ -49,6 +50,7 @@ class RouteTableNextHopGroupEventTest {
         assertEquals("route_table_next_hop_group", event.getName());
         assertEquals(1760630823391253000L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
+        assertEquals("srl3", event.getNodeId());
         assertEquals("default", event.getNetworkInstanceName());
         assertEquals(52317175751L, event.getNextHopGroupIndex());
         assertNull(event.getNextHopId());
@@ -68,6 +70,7 @@ class RouteTableNextHopGroupEventTest {
                       "network-instance_name": "default",
                       "next-hop-group_index": "52317175751",
                       "next-hop_id": "0",
+                      "node-id": "srl3",
                       "source": "srl3:57401",
                       "subscription-name": "route_table_next_hop_group"
                     },
@@ -98,6 +101,7 @@ class RouteTableNextHopGroupEventTest {
                     "tags": {
                       "network-instance_name": "default",
                       "next-hop-group_index": "52317175752",
+                      "node-id": "srl3",
                       "source": "srl3:57401",
                       "subscription-name": "route_table_next_hop_group"
                     },
@@ -112,6 +116,7 @@ class RouteTableNextHopGroupEventTest {
                     "tags": {
                       "network-instance_name": "default",
                       "next-hop-group_index": "52317175752",
+                      "node-id": "srl3",
                       "source": "srl3:57401",
                       "subscription-name": "route_table_next_hop_group"
                     },
@@ -129,6 +134,7 @@ class RouteTableNextHopGroupEventTest {
                       "network-instance_name": "default",
                       "next-hop-group_index": "52317175752",
                       "next-hop_id": "0",
+                      "node-id": "srl3",
                       "source": "srl3:57401",
                       "subscription-name": "route_table_next_hop_group"
                     },
@@ -176,6 +182,7 @@ class RouteTableNextHopGroupEventTest {
                       "network-instance_name": "default",
                       "next-hop-group_index": "52317191338",
                       "next-hop_id": "0",
+                      "node-id": "srl1",
                       "source": "srl1:57401",
                       "subscription-name": "route_table_next_hop_group"
                     },
@@ -192,6 +199,7 @@ class RouteTableNextHopGroupEventTest {
                       "network-instance_name": "default",
                       "next-hop-group_index": "52317191338",
                       "next-hop_id": "1",
+                      "node-id": "srl1",
                       "source": "srl1:57401",
                       "subscription-name": "route_table_next_hop_group"
                     },

@@ -30,6 +30,7 @@ class LldpNeighborsEventTest {
                             "interface_name": "ethernet-1/1",
                             "neighbor_id": "1A:7C:03:FF:00:00",
                             "capability_name": "ROUTER",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "lldp_neighbors"
                         },
@@ -53,6 +54,7 @@ class LldpNeighborsEventTest {
         assertEquals("lldp_neighbors", event.getName());
         assertEquals(1760630823420216356L, event.getTimestamp());
         assertEquals("srl1:57401", event.getSource());
+        assertEquals("srl1", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());
         assertEquals("1A:7C:03:FF:00:00", event.getNeighborId());
         assertEquals(LldpSystemCapability.ROUTER, event.getCapabilityName());
@@ -74,6 +76,7 @@ class LldpNeighborsEventTest {
                             "interface_name": "ethernet-1/1",
                             "neighbor_id": "1A:7C:03:FF:00:00",
                             "capability_name": "ROUTER",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "lldp_neighbors"
                         },
@@ -92,6 +95,7 @@ class LldpNeighborsEventTest {
                             "interface_name": "ethernet-1/2",
                             "neighbor_id": "1A:7C:04:FF:00:00",
                             "capability_name": "MAC_BRIDGE",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "lldp_neighbors"
                         },
@@ -134,6 +138,7 @@ class LldpNeighborsEventTest {
                             "interface_name": "ethernet-1/1",
                             "neighbor_id": "1A:7C:03:FF:00:00",
                             "capability_name": "INVALID_CAPABILITY",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "lldp_neighbors"
                         },

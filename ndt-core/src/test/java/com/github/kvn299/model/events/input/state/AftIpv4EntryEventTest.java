@@ -30,6 +30,7 @@ class AftIpv4EntryEventTest {
                         "tags": {
                             "ipv4-entry_prefix": "192.168.0.3/32",
                             "network-instance_name": "default",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "aft_ipv4_entry"
                         },
@@ -52,6 +53,7 @@ class AftIpv4EntryEventTest {
         assertEquals("aft_ipv4_entry", event.getName());
         assertEquals(1760630823630174700L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
+        assertEquals("srl3", event.getNodeId());
         assertEquals("default", event.getNetworkInstanceName());
         assertEquals("192.168.0.3/32", event.getIpv4EntryPrefix());
         assertEquals(52317175753L, event.getNextHopGroup());
@@ -69,6 +71,7 @@ class AftIpv4EntryEventTest {
                         "tags": {
                             "ipv4-entry_prefix": "192.168.0.3/32",
                             "network-instance_name": "default",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "aft_ipv4_entry"
                         },
@@ -85,6 +88,7 @@ class AftIpv4EntryEventTest {
                         "tags": {
                             "ipv4-entry_prefix": "192.168.10.0/24",
                             "network-instance_name": "default",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "aft_ipv4_entry"
                         },
@@ -100,6 +104,7 @@ class AftIpv4EntryEventTest {
                         "tags": {
                             "ipv4-entry_prefix": "192.168.30.0/24",
                             "network-instance_name": "default",
+                            "node-id": "srl2",
                             "source": "srl2:57401",
                             "subscription-name": "aft_ipv4_entry"
                         },
@@ -120,6 +125,7 @@ class AftIpv4EntryEventTest {
         assertEquals("aft_ipv4_entry", event1.getName());
         assertEquals(1760630823630174700L, event1.getTimestamp());
         assertEquals("srl3:57401", event1.getSource());
+        assertEquals("srl3", event1.getNodeId());
         assertEquals("default", event1.getNetworkInstanceName());
         assertEquals("192.168.0.3/32", event1.getIpv4EntryPrefix());
         assertEquals(52317175753L, event1.getNextHopGroup());
@@ -130,6 +136,7 @@ class AftIpv4EntryEventTest {
         assertEquals("aft_ipv4_entry", event2.getName());
         assertEquals(1760630823630174800L, event2.getTimestamp());
         assertEquals("srl1:57401", event2.getSource());
+        assertEquals("srl1", event2.getNodeId());
         assertEquals("default", event2.getNetworkInstanceName());
         assertEquals("192.168.10.0/24", event2.getIpv4EntryPrefix());
         assertEquals(52317175754L, event2.getNextHopGroup());
@@ -140,6 +147,7 @@ class AftIpv4EntryEventTest {
         assertEquals("aft_ipv4_entry", event3.getName());
         assertEquals(1760630823630174900L, event3.getTimestamp());
         assertEquals("srl2:57401", event3.getSource());
+        assertEquals("srl2", event3.getNodeId());
         assertEquals("default", event3.getNetworkInstanceName());
         assertEquals("192.168.30.0/24", event3.getIpv4EntryPrefix());
         assertEquals(52317175755L, event3.getNextHopGroup());

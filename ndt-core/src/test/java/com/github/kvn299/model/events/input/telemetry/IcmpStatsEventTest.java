@@ -28,6 +28,7 @@ class IcmpStatsEventTest {
                         "timestamp": 1760630823506355788,
                         "tags": {
                             "network-instance_name": "default",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "icmp_stats",
                             "type_name": "echo-reply"
@@ -50,6 +51,7 @@ class IcmpStatsEventTest {
         assertEquals("icmp_stats", event.getName());
         assertEquals(1760630823506355788L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
+        assertEquals("srl3", event.getNodeId());
         assertEquals("default", event.getNetworkInstanceName());
         assertEquals(IcmpType.ECHO_REPLY, event.getType());
         assertEquals(42L, event.getInPackets());
@@ -66,6 +68,7 @@ class IcmpStatsEventTest {
                         "timestamp": 1760630823506355788,
                         "tags": {
                             "network-instance_name": "default",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "icmp_stats",
                             "type_name": "dest-unreachable"
@@ -81,6 +84,7 @@ class IcmpStatsEventTest {
                         "timestamp": 1760630823506355788,
                         "tags": {
                             "network-instance_name": "default",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "icmp_stats",
                             "type_name": "time-exceeded"
@@ -118,6 +122,7 @@ class IcmpStatsEventTest {
                         "timestamp": 1760630823506355788,
                         "tags": {
                             "network-instance_name": "default",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "icmp_stats",
                             "type_name": "invalid-type"

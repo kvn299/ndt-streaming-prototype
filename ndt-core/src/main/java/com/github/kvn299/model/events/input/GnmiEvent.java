@@ -12,6 +12,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.*;
 
+import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -48,7 +49,7 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Getter
 @Setter
-public abstract class GnmiEvent {
+public abstract class GnmiEvent implements Serializable {
     // Note on counter64/Long:
     // SR Linux YANG models use counter64 (unsigned 64-bit), but Java long/Long (signed 64-bit) is used here
     // Theoretically BigInteger would be correct, but Long is pragmatic because:
@@ -61,6 +62,7 @@ public abstract class GnmiEvent {
     protected long timestamp; // counter64
     protected String[] deletes; // string
     protected String source; // string
+    protected String nodeId; // custom tag extracted from the source field via processors (see gnmic.yml)
 
     // Map to store all fields that are not explicitly mapped, else they're lost because of ignoreUnknown
     @JsonIgnore
@@ -79,6 +81,7 @@ public abstract class GnmiEvent {
         }
         // Extract common source fields
         this.source = (String) tags.get("source");
+        this.nodeId = (String) tags.get("node-id");
         // Call method for subclass-specific tags
         unpackSpecificTags(tags);
     }

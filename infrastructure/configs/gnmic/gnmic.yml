@@ -1,6 +1,10 @@
 # TODO: Maybe: fieldpass alternative (via processor)
 # TODO: maybe create a processor that changes dashes to underscores for interoperability with telegraf when deserializing
 
+
+# TODO: BANDBREITE/AUSLASTUNG/KAPAZITÄT !!!
+
+
 username: admin
 password: NokiaSrl1!
 port: 57401
@@ -186,33 +190,37 @@ outputs:
     type: file
     file-type: stdout
     event-processors:
-      - remove-value-prefix-processor
-      - remove-name-prefix-processor
+      - remove-value-prefix
+      - remove-name-prefix
+      - add-node-id-tag-from-source-tag
   out-kafka-gnmi-telemetry:
     type: kafka
     address: kafka:19092
     topic: gnmi_telemetry
     event-processors:
-      - remove-value-prefix-processor
-      - remove-name-prefix-processor
+      - remove-value-prefix
+      - remove-name-prefix
+      - add-node-id-tag-from-source-tag
   out-kafka-gnmi-state:
     type: kafka
     address: kafka:19092
     topic: gnmi_state
     event-processors:
-      - remove-value-prefix-processor
-      - remove-name-prefix-processor
+      - remove-value-prefix
+      - remove-name-prefix
+      - add-node-id-tag-from-source-tag
   out-kafka-gnmi-topology:
     type: kafka
     address: kafka:19092
     topic: gnmi_topology
     event-processors:
-      - remove-value-prefix-processor
-      - remove-name-prefix-processor
+      - remove-value-prefix
+      - remove-name-prefix
+      - add-node-id-tag-from-source-tag
 
 processors:
   # Remove prefixes to have less work inside flink; does not apply transforms to the deletes array
-  remove-name-prefix-processor:
+  remove-name-prefix:
     event-strings:
       value-names:
         - ".*"
@@ -223,7 +231,7 @@ processors:
             old: "^.*[:/]"
             new: ""
   # Removes the prefixes of values of explicitly defined paths (necessary for identityrefs).
-  remove-value-prefix-processor:
+  remove-value-prefix:
     event-strings:
       value-names:
         - "/srl_nokia-network-instance:network-instance/srl_nokia-aft:afts/ipv4-unicast/ipv4-entry/origin-protocol$"
@@ -232,4 +240,21 @@ processors:
         - replace:
             apply-on: "value"
             old: "^[^:]+:" # Matches until first colon (including), alternative: "^[A-Za-z_][A-Za-z0-9_\-]*:"
+            new: ""
+  # Add node-id to tags based on source tag
+  add-node-id-tag-from-source-tag:
+    event-strings:
+      tag-names:
+        - "^source$"
+      transforms:
+        # Create a new tag with name "node-id" (from "source") and keep "source" tag (keep: true)
+        - replace:
+            apply-on: "name"
+            old: "^source$"
+            new: "node-id"
+            keep: true
+        # Remove port from the value of the new node-id tag
+        - replace:
+            apply-on: "value"
+            old: ":[0-9]+$"
             new: ""

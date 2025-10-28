@@ -29,6 +29,7 @@ class RouteTableNextHopEventTest {
                         "tags": {
                             "network-instance_name": "default",
                             "next-hop_index": "52317175743",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "route_table_next_hop"
                         },
@@ -51,6 +52,7 @@ class RouteTableNextHopEventTest {
         assertEquals("route_table_next_hop", event.getName());
         assertEquals(1760630823887927000L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
+        assertEquals("srl3", event.getNodeId());
         assertEquals("default", event.getNetworkInstanceName());
         assertEquals(52317175743L, event.getNextHopIndex());
         assertEquals(FibNexthopType.DIRECT, event.getType());
@@ -69,6 +71,7 @@ class RouteTableNextHopEventTest {
                         "tags": {
                             "network-instance_name": "default",
                             "next-hop_index": "52317175745",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "route_table_next_hop"
                         },
@@ -84,6 +87,7 @@ class RouteTableNextHopEventTest {
                         "tags": {
                             "network-instance_name": "default",
                             "next-hop_index": "52317175745",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "route_table_next_hop"
                         },
@@ -97,6 +101,7 @@ class RouteTableNextHopEventTest {
                         "tags": {
                             "network-instance_name": "default",
                             "next-hop_index": "52317175745",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "route_table_next_hop"
                         },
@@ -140,6 +145,7 @@ class RouteTableNextHopEventTest {
                         "tags": {
                             "network-instance_name": "default",
                             "next-hop_index": "52317175746",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "route_table_next_hop"
                         },

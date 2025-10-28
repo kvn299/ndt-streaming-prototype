@@ -30,6 +30,7 @@ class PlatformCpuEventTest {
                         "tags": {
                             "control_slot": "A",
                             "cpu_index": "all",
+                            "node-id": "srl3",
                             "source": "srl3:57401",
                             "subscription-name": "platform_cpu"
                         },
@@ -50,6 +51,7 @@ class PlatformCpuEventTest {
         assertEquals("platform_cpu", event.getName());
         assertEquals(1760630823546917041L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
+        assertEquals("srl3", event.getNodeId());
         assertEquals("A", event.getControlSlot());
         assertEquals("all", event.getCpuIndex());
         assertEquals(67, event.getInstant());
@@ -66,6 +68,7 @@ class PlatformCpuEventTest {
                         "tags": {
                             "control_slot": "A",
                             "cpu_index": "all",
+                            "node-id": "srl1",
                             "source": "srl1:57401",
                             "subscription-name": "platform_cpu"
                         },
@@ -80,6 +83,7 @@ class PlatformCpuEventTest {
                         "tags": {
                             "control_slot": "B",
                             "cpu_index": "all",
+                            "node-id": "srl2",
                             "source": "srl2:57401",
                             "subscription-name": "platform_cpu"
                         },
@@ -99,12 +103,14 @@ class PlatformCpuEventTest {
 
         PlatformCpuEvent event1 = (PlatformCpuEvent) result[0];
         assertEquals("srl1:57401", event1.getSource());
+        assertEquals("srl1", event1.getNodeId());
         assertEquals("A", event1.getControlSlot());
         assertEquals(45, event1.getInstant());
         assertEquals(12, event1.getAveragePerMinute());
 
         PlatformCpuEvent event2 = (PlatformCpuEvent) result[1];
         assertEquals("srl2:57401", event2.getSource());
+        assertEquals("srl2", event2.getNodeId());
         assertEquals("B", event2.getControlSlot());
         assertEquals(78, event2.getInstant());
         assertEquals(25, event2.getAveragePerMinute());
