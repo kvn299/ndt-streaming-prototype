@@ -1,5 +1,6 @@
 package com.github.kvn299.model.events.input.state;
 
+import com.github.kvn299.model.common.enums.FibNexthopType;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;

@@ -1,5 +1,6 @@
 package com.github.kvn299.model.events.input.topology;
 
+import com.github.kvn299.model.common.enums.OperState;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.serialization.GnmiEventArrayDeserializationSchema;
 import org.junit.jupiter.api.BeforeEach;

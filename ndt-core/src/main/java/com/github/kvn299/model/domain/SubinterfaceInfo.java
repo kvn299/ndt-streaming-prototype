@@ -1,7 +1,7 @@
 package com.github.kvn299.model.domain;
 
 import com.github.kvn299.model.common.Timestamped;
-import com.github.kvn299.model.events.input.topology.OperState;
+import com.github.kvn299.model.common.enums.OperState;
 import com.github.kvn299.model.events.input.topology.SubinterfaceOperStateEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -1,8 +1,12 @@
 package com.github.kvn299.model.domain;
 
 import com.github.kvn299.model.common.Timestamped;
+import com.github.kvn299.model.common.enums.OperState;
 import com.github.kvn299.model.events.input.GnmiEvent;
-import com.github.kvn299.model.events.input.topology.*;
+import com.github.kvn299.model.events.input.topology.InterfaceOperStateEvent;
+import com.github.kvn299.model.events.input.topology.LldpNeighborsEvent;
+import com.github.kvn299.model.events.input.topology.SubinterfaceOperStateEvent;
+import com.github.kvn299.model.events.input.topology.TopologyEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

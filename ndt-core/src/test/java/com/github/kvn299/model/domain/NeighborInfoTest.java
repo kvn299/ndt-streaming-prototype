@@ -1,9 +1,9 @@
 package com.github.kvn299.model.domain;
 
-import com.github.kvn299.model.events.input.topology.ChassisIdType;
+import com.github.kvn299.model.common.enums.ChassisIdType;
+import com.github.kvn299.model.common.enums.LldpSystemCapability;
+import com.github.kvn299.model.common.enums.PortIdType;
 import com.github.kvn299.model.events.input.topology.LldpNeighborsEvent;
-import com.github.kvn299.model.events.input.topology.LldpSystemCapability;
-import com.github.kvn299.model.events.input.topology.PortIdType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

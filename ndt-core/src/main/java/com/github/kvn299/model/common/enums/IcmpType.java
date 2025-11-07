@@ -1,4 +1,4 @@
-package com.github.kvn299.model.events.input.telemetry;
+package com.github.kvn299.model.common.enums;
 
 import lombok.Getter;
 

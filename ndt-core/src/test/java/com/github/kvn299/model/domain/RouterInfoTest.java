@@ -1,8 +1,8 @@
 package com.github.kvn299.model.domain;
 
+import com.github.kvn299.model.common.enums.OperState;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.model.events.input.topology.InterfaceOperStateEvent;
-import com.github.kvn299.model.events.input.topology.OperState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

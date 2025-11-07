@@ -1,5 +1,8 @@
 package com.github.kvn299.model.events.input.topology;
 
+import com.github.kvn299.model.common.enums.ChassisIdType;
+import com.github.kvn299.model.common.enums.LldpSystemCapability;
+import com.github.kvn299.model.common.enums.PortIdType;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
