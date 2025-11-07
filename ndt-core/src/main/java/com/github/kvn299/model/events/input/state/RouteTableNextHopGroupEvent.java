@@ -22,7 +22,7 @@ public class RouteTableNextHopGroupEvent extends GnmiEvent {
     private long nextHopGroupIndex; // uint64: globally unique group ID (not consistent across reboots)
     @Nullable
     private Integer nextHopId; // uint16: locally unique identifier for this member within its parent Next-Hop Group (not global ID, more like an idx)
-                               // Only present for next-hop-level updates; absent for group-level data (e.g. backup-next-hop-group)
+                               // Nullable: Only present for next-hop-level updates; absent for group-level data (e.g. backup-next-hop-group)
 
     // Values, may be null
     @Nullable

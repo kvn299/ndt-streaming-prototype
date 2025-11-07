@@ -1,6 +1,7 @@
 package com.github.kvn299.model.events.input.topology;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,26 +14,28 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class LldpNeighborsEvent extends GnmiEvent {
+public class LldpNeighborsEvent extends GnmiEvent implements TopologyEvent {
     // Tags, should never be null
     @NotNull
     private String neighborId; // string: System generated identifier for the remote neighbor; should be same as chassis-id in practice
     @NotNull
     private String interfaceName; // leafref/base-interface-ref -> string (/interface[name=*]/name)
-    @NotNull
+    @Nullable
     private LldpSystemCapability capabilityName; // identityref (base: LLDP_SYSTEM_CAPABILITY)
-
+                                                 // Nullable: Only present for capability updates
     // Values, may be null
     @Nullable
-    private String systemName; // string: system's fully qualified domain name
+    private String systemName; // string: The administratively assigned name of the remote neighbor (in this prototype it matches the nodeId because clab sets the SRL hostname = container name)
     @Nullable
-    private String portId; // union(string, binary) ("string-or-binary")
+    private String portId; // union(string, binary) ("string-or-binary"); Port ID of the remote neighbor
     @Nullable
     private String chassisId; // chassis ID of the remote neighbor; should be same as neighbor-id in practice
     @Nullable
-    private PortIdType portIdType; // typedef/enumeration ("port-id-type")
+    private PortIdType portIdType; // typedef/enumeration ("port-id-type"); type of identifier used in the port-id field
     @Nullable
-    private ChassisIdType chassisIdType; // typedef/enumeration ("chassis-id-type")
+    private ChassisIdType chassisIdType; // typedef/enumeration ("chassis-id-type"); type of identifier used in the chassis-id field
+    @Nullable
+    private Boolean capabilityEnabled; // boolean; indicates if corresponding system capability is enabled on neighbor
 
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
@@ -52,5 +55,6 @@ public class LldpNeighborsEvent extends GnmiEvent {
         this.chassisId = (String) values.get("chassis-id");
         this.portIdType = PortIdType.fromValue((String) values.get("port-id-type"));
         this.chassisIdType = ChassisIdType.fromValue((String) values.get("chassis-id-type"));
+        this.capabilityEnabled = DeserializationUtil.getBooleanValue(values, "enabled");
     }
 }

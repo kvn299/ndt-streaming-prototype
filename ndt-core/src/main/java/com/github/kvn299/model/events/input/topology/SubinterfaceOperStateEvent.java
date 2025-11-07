@@ -13,12 +13,11 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class SubinterfaceOperStateEvent extends GnmiEvent {
+public class SubinterfaceOperStateEvent extends GnmiEvent implements TopologyEvent {
     // Tags, should never be null
     @NotNull
     private String interfaceName; // string
     private int subinterfaceIndex; // uint32
-
 
     // Values, may be null
     private OperState operState; // is never null because as of right now the subscription is only on this leaf

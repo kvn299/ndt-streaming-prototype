@@ -12,7 +12,7 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class InterfaceOperStateEvent extends GnmiEvent {
+public class InterfaceOperStateEvent extends GnmiEvent implements TopologyEvent {
     // Tags, should never be null
     @NotNull
     private String interfaceName; // string

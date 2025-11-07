@@ -10,10 +10,14 @@ import com.github.kvn299.model.events.input.topology.LldpNeighborsEvent;
 import com.github.kvn299.model.events.input.topology.SubinterfaceOperStateEvent;
 import lombok.Getter;
 import lombok.Setter;
-import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.*;
+import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonProperty;
+import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonSubTypes;
+import org.apache.flink.shaded.jackson2.com.fasterxml.jackson.annotation.JsonTypeInfo;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.Serializable;
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -58,20 +62,15 @@ public abstract class GnmiEvent implements Serializable {
     // - Industry standard (Prometheus, InfluxDB, etc.) use signed 64-bit integers
     // - Delta calculations (for rates) work within Long range
 
+    @NotNull
     protected String name; // string
     protected long timestamp; // counter64
-    protected String[] deletes; // string
+    @NotNull
     protected String source; // string
+    @NotNull
     protected String nodeId; // custom tag extracted from the source field via processors (see gnmic.yml)
-
-    // Map to store all fields that are not explicitly mapped, else they're lost because of ignoreUnknown
-    @JsonIgnore
-    private Map<String, Object> unmappedFields = new HashMap<>();
-
-    @JsonAnySetter
-    public void add(String key, Object value) {
-        unmappedFields.put(key, value);
-    }
+    @Nullable
+    protected String[] deletes; // string
 
     @SuppressWarnings("unused")
     @JsonProperty("tags")

@@ -1,6 +1,4 @@
-# TODO: Maybe: fieldpass alternative (via processor)
 # TODO: maybe create a processor that changes dashes to underscores for interoperability with telegraf when deserializing
-
 
 # TODO: BANDBREITE/AUSLASTUNG/KAPAZITÄT !!!
 
@@ -172,7 +170,7 @@ subscriptions:
   lldp_neighbors:
     paths:
       - /system/lldp/interface[name=*]/neighbor[id=*]
-    depth: 3
+    depth: 2
     stream-mode: on_change
     outputs:
       - out-stdout
@@ -200,6 +198,7 @@ outputs:
     event-processors:
       - remove-value-prefix
       - remove-name-prefix
+      - drop-unnecessary-telemetry-events
       - add-node-id-tag-from-source-tag
   out-kafka-gnmi-state:
     type: kafka
@@ -208,6 +207,7 @@ outputs:
     event-processors:
       - remove-value-prefix
       - remove-name-prefix
+      - drop-unnecessary-state-events
       - add-node-id-tag-from-source-tag
   out-kafka-gnmi-topology:
     type: kafka
@@ -216,10 +216,20 @@ outputs:
     event-processors:
       - remove-value-prefix
       - remove-name-prefix
+      - drop-unnecessary-topology-events
       - add-node-id-tag-from-source-tag
 
 processors:
   # Remove prefixes to have less work inside flink; does not apply transforms to the deletes array
+  # Need to be careful about name collisions and keep the YANG model in mind!
+  # A collision can happen if two leaves have the same name but live at different depths and are part of the same gNMI update notification:
+  # e.g. /container-a/leaf-x and /container-a/container-b/leaf-x
+  # Both would be trimmed to "leaf-x" and could overwrite each other if they land within the same notification.
+  # This setup is safe for the current subscriptions for two main reasons:
+  # 1. Lists: For lists and thus also nested lists, gNMIc creates a separate gNMI SubscriptionResponse because the tags differ (tags are extracted from list keys).
+  # This means that no collisions can happen (e.g. /network-instance[name=*]/route-table/next-hop-group[index=*]/next-hop[id=*]/next-hop and /network-instance[name=*]/route-table/next-hop-group[index=*]/backup-next-hop[id=*]/next-hop).
+  # 2. Limiting depth: The "depth" parameter on parent subscriptions minimizing the risk of encountering name collisions from deeper, irrelevant paths.
+  # When subscribing to new paths, it's necessary to check if there are any identically named leaves that might cause collisions.
   remove-name-prefix:
     event-strings:
       value-names:
@@ -241,6 +251,50 @@ processors:
             apply-on: "value"
             old: "^[^:]+:" # Matches until first colon (including), alternative: "^[A-Za-z_][A-Za-z0-9_\-]*:"
             new: ""
+  # Drop events without required data - reduces network traffic and avoids downstream filtering in Flink.
+  # Otherwise, there will be events with a lot of unnecessary events in Kafka and events with null values after deserialization in Flink.
+  drop-unnecessary-telemetry-events:
+    event-drop:
+      # Drop the event if this evaluates to true. Condition is checked on a per-event-basis (aka. not on the whole array)
+      condition: >
+        ( .deletes? // [] | length == 0 )
+        and
+        ( . as $evt
+          | [
+            "in-packets", "out-packets", "out-error-packets", "instant", "average-1", "utilization", "free", "in-octets",
+            "out-octets", "in-packets", "out-packets", "in-discarded-packets", "out-discarded-packets", "in-error-packets",
+            "out-error-packets"
+          ]
+          | any(. as $k | $evt.values[$k]? )
+          | not )
+  drop-unnecessary-state-events:
+    event-drop:
+      # For some events, only the keys are relevant and none of the values are serialized (e.g. interface_ipv4_address).
+      # Add an extra condition so these are not incorrectly filtered out.
+      condition: >
+        ( .deletes? // [] | length == 0 )
+        and
+        ( . as $evt
+          | [
+            "next-hop-group", "next-hop-group-network-instance", "origin-protocol", "admin-state", "type",
+            "subinterface", "next-hop-group", "resolved", "resource-allocation-failed", "backup-active", "backup-next-hop-group",
+            "next-hop", "host-name", "domain-name"
+          ]
+          | any(. as $k | $evt.values[$k]? )
+          | not )
+        and
+        ( .name != "interface_ipv4_address" )
+  drop-unnecessary-topology-events:
+    event-drop:
+      condition: >
+        ( .deletes? // [] | length == 0 )
+        and
+        ( . as $evt
+          | [
+            "oper-state", "system-name", "port-id", "chassis-id", "port-id-type", "chassis-id-type", "enabled"
+          ]
+          | any(. as $k | $evt.values[$k]? )
+          | not )
   # Add node-id to tags based on source tag
   add-node-id-tag-from-source-tag:
     event-strings:

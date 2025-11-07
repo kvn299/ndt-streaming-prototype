@@ -39,7 +39,8 @@ class LldpNeighborsEventTest {
                             "chassis-id-type": "MAC_ADDRESS",
                             "port-id": "ethernet-1/1",
                             "port-id-type": "INTERFACE_NAME",
-                            "system-name": "srl2"
+                            "system-name": "srl2",
+                            "enabled": true
                         }
                     }
                 ]
@@ -63,6 +64,7 @@ class LldpNeighborsEventTest {
         assertEquals("ethernet-1/1", event.getPortId());
         assertEquals(PortIdType.INTERFACE_NAME, event.getPortIdType());
         assertEquals("srl2", event.getSystemName());
+        assertEquals(true, event.getCapabilityEnabled());
     }
 
     @Test
@@ -85,7 +87,8 @@ class LldpNeighborsEventTest {
                             "chassis-id-type": "MAC_ADDRESS",
                             "port-id": "ethernet-1/1",
                             "port-id-type": "INTERFACE_NAME",
-                            "system-name": "srl2"
+                            "system-name": "srl2",
+                            "enabled": false
                         }
                     },
                     {
@@ -104,7 +107,8 @@ class LldpNeighborsEventTest {
                             "chassis-id-type": "NETWORK_ADDRESS",
                             "port-id": "ethernet-1/2",
                             "port-id-type": "MAC_ADDRESS",
-                            "system-name": "srl3"
+                            "system-name": "srl3",
+                            "enabled": true
                         }
                     }
                 ]

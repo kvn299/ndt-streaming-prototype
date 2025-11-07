@@ -1,19 +1,28 @@
 package com.github.kvn299;
 
+import com.github.kvn299.functions.TopologyProcessFunction;
+import com.github.kvn299.model.domain.Topology;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.serialization.GnmiEventArrayDeserializationSchema;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.functions.FlatMapFunction;
+import org.apache.flink.api.common.state.MapStateDescriptor;
+import org.apache.flink.api.common.typeinfo.Types;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
+import org.apache.flink.streaming.api.datastream.BroadcastStream;
 import org.apache.flink.streaming.api.datastream.DataStream;
+import org.apache.flink.streaming.api.datastream.KeyedStream;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 import org.apache.flink.util.Collector;
 import org.apache.kafka.clients.consumer.OffsetResetStrategy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
+
 public class DataStreamJob {
+    // TODO: Use rocksDB backend for prod
 
     private static final Logger LOG = LoggerFactory.getLogger(DataStreamJob.class);
 
@@ -46,26 +55,36 @@ public class DataStreamJob {
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
 
+        WatermarkStrategy<GnmiEvent[]> watermarkStrategy = WatermarkStrategy
+                .<GnmiEvent[]>forBoundedOutOfOrderness(Duration.ofSeconds(5))
+                .withTimestampAssigner((eventArray, previousElementTimestamp) -> {
+                    if (eventArray != null && eventArray.length > 0) {
+                        // All events in an array have the same timestamp
+                        return eventArray[0].getTimestamp() / 1_000_000L; // Flink uses milliseconds
+                    }
+                    return previousElementTimestamp;
+                });
+
         DataStream<GnmiEvent[]> telemetryEventArrays = env.fromSource(
                 kafkaTelemetrySource,
-                WatermarkStrategy.noWatermarks(),
+                watermarkStrategy,
                 "Kafka Telemetry Source"
         );
 
         DataStream<GnmiEvent[]> stateEventArrays = env.fromSource(
                 kafkaStateSource,
-                WatermarkStrategy.noWatermarks(),
+                watermarkStrategy,
                 "Kafka State Source"
         );
 
         DataStream<GnmiEvent[]> topologyEventArrays = env.fromSource(
                 kafkaTopologySource,
-                WatermarkStrategy.noWatermarks(),
+                watermarkStrategy,
                 "Kafka Topology Source"
         );
 
         // Flatten the arrays of events into individual events
-        DataStream<GnmiEvent> telemetryEvents = telemetryEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
+        DataStream<GnmiEvent> telemetryEventStream = telemetryEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
             @Override
             public void flatMap(GnmiEvent[] eventArray, Collector<GnmiEvent> out) {
                 for (GnmiEvent event : eventArray) {
@@ -74,7 +93,7 @@ public class DataStreamJob {
             }
         });
 
-        DataStream<GnmiEvent> stateEvents = stateEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
+        DataStream<GnmiEvent> stateEventStream = stateEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
             @Override
             public void flatMap(GnmiEvent[] eventArray, Collector<GnmiEvent> out) {
                 for (GnmiEvent event : eventArray) {
@@ -83,7 +102,7 @@ public class DataStreamJob {
             }
         });
 
-        DataStream<GnmiEvent> topologyEvents = topologyEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
+        DataStream<GnmiEvent> topologyEventStream = topologyEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
             @Override
             public void flatMap(GnmiEvent[] eventArray, Collector<GnmiEvent> out) {
                 for (GnmiEvent event : eventArray) {
@@ -92,39 +111,23 @@ public class DataStreamJob {
             }
         });
 
-        // Test
-        telemetryEvents.map(event -> {
-            LOG.info("=== Deserialized Telemetry Event ===");
-            LOG.info("Type: {}", event.getClass().getSimpleName());
-            LOG.info("Name: {}", event.getName());
-            LOG.info("Timestamp: {}", event.getTimestamp());
-            LOG.info("Deletes: {}", event.getDeletes() != null ? String.join(",", event.getDeletes()) : "null");
-            LOG.info("Unmapped fields count: {}", event.getUnmappedFields().size());
-            LOG.info("========================");
-            return event;
-        });
+        final MapStateDescriptor<String, Topology> topologyStateDescriptor = new MapStateDescriptor<>(
+                "topology-broadcast-state",
+                Types.STRING,
+                Types.POJO(Topology.class)
+        );
 
-        stateEvents.map(event -> {
-            LOG.info("=== Deserialized State Event ===");
-            LOG.info("Type: {}", event.getClass().getSimpleName());
-            LOG.info("Name: {}", event.getName());
-            LOG.info("Timestamp: {}", event.getTimestamp());
-            LOG.info("Deletes: {}", event.getDeletes() != null ? String.join(",", event.getDeletes()) : "null");
-            LOG.info("Unmapped fields count: {}", event.getUnmappedFields().size());
-            LOG.info("========================");
-            return event;
-        });
+        // Build the topology graph in a centralized manner and broadcast to all downstream subtasks
+        // Force non-parallel execution to ensure a single, consistent global topology graph is built
+        BroadcastStream<Topology> topologyBroadcastStream = topologyEventStream
+                .process(new TopologyProcessFunction())
+                .setParallelism(1)
+                .broadcast(topologyStateDescriptor);
 
-        topologyEvents.map(event -> {
-            LOG.info("=== Deserialized Topology Event ===");
-            LOG.info("Type: {}", event.getClass().getSimpleName());
-            LOG.info("Name: {}", event.getName());
-            LOG.info("Timestamp: {}", event.getTimestamp());
-            LOG.info("Deletes: {}", event.getDeletes() != null ? String.join(",", event.getDeletes()) : "null");
-            LOG.info("Unmapped fields count: {}", event.getUnmappedFields().size());
-            LOG.info("========================");
-            return event;
-        });
+        DataStream<GnmiEvent> unifiedEventStream = stateEventStream.union(telemetryEventStream);
+
+        KeyedStream<GnmiEvent, String> keyedDeviceStream = unifiedEventStream
+                .keyBy(GnmiEvent::getNodeId);
 
         // Execute program, beginning computation
         env.execute("Flink Java API Skeleton");
