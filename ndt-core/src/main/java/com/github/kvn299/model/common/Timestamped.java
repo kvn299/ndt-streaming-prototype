@@ -16,7 +16,7 @@ public class Timestamped<T> implements Serializable {
     private long timestampNs;
 
     public boolean isOlderThan(long newTs) {
-        return newTs >= timestampNs;
+        return newTs > timestampNs;
     }
 
     public void updateIfOutdated(T newValue, long newTs) {

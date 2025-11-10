@@ -1,12 +1,15 @@
 package com.github.kvn299;
 
 import com.github.kvn299.functions.TopologyProcessFunction;
+import com.github.kvn299.model.common.Timestamped;
 import com.github.kvn299.model.domain.Topology;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.serialization.GnmiEventArrayDeserializationSchema;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.functions.FlatMapFunction;
 import org.apache.flink.api.common.state.MapStateDescriptor;
+import org.apache.flink.api.common.typeinfo.TypeHint;
+import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.api.common.typeinfo.Types;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
@@ -51,7 +54,7 @@ public class DataStreamJob {
                 .setBootstrapServers("kafka:19092")
                 .setTopics("gnmi_topology")
                 .setGroupId("flink-gnmi-topology-consumer")
-                .setStartingOffsets(OffsetsInitializer.committedOffsets((OffsetResetStrategy.LATEST)))
+                .setStartingOffsets(OffsetsInitializer.committedOffsets((OffsetResetStrategy.EARLIEST)))
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
 
@@ -106,20 +109,21 @@ public class DataStreamJob {
             @Override
             public void flatMap(GnmiEvent[] eventArray, Collector<GnmiEvent> out) {
                 for (GnmiEvent event : eventArray) {
+                    LOG.info("COLLECT!");
                     out.collect(event);
                 }
             }
         });
 
-        final MapStateDescriptor<String, Topology> topologyStateDescriptor = new MapStateDescriptor<>(
+        final MapStateDescriptor<String, Timestamped<Topology>> topologyStateDescriptor = new MapStateDescriptor<>(
                 "topology-broadcast-state",
                 Types.STRING,
-                Types.POJO(Topology.class)
+                TypeInformation.of(new TypeHint<Timestamped<Topology>>() {})
         );
 
         // Build the topology graph in a centralized manner and broadcast to all downstream subtasks
         // Force non-parallel execution to ensure a single, consistent global topology graph is built
-        BroadcastStream<Topology> topologyBroadcastStream = topologyEventStream
+        BroadcastStream<Timestamped<Topology>> topologyBroadcastStream = topologyEventStream
                 .process(new TopologyProcessFunction())
                 .setParallelism(1)
                 .broadcast(topologyStateDescriptor);

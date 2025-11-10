@@ -1,9 +1,12 @@
 package com.github.kvn299.functions;
 
+import com.github.kvn299.model.common.Timestamped;
 import com.github.kvn299.model.domain.Topology;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import org.apache.flink.api.common.state.ListState;
 import org.apache.flink.api.common.state.ListStateDescriptor;
+import org.apache.flink.api.common.typeinfo.TypeHint;
+import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.runtime.state.FunctionInitializationContext;
 import org.apache.flink.runtime.state.FunctionSnapshotContext;
 import org.apache.flink.streaming.api.checkpoint.CheckpointedFunction;
@@ -14,35 +17,41 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Iterator;
 
-public class TopologyProcessFunction extends ProcessFunction<GnmiEvent, Topology> implements CheckpointedFunction {
+public class TopologyProcessFunction extends ProcessFunction<GnmiEvent, Timestamped<Topology>> implements CheckpointedFunction {
 
     private static final Logger LOG = LoggerFactory.getLogger(TopologyProcessFunction.class);
 
     // Local state
-    private Topology topology;
+    private Timestamped<Topology> topology;
 
     // Operator state for checkpointing
     // Handle to the state backend - transient: doesn't need to be serde
-    private transient ListState<Topology> topologyState;
+    private transient ListState<Timestamped<Topology>> topologyState;
 
     @Override
     public void initializeState(FunctionInitializationContext context) throws Exception {
-        ListStateDescriptor<Topology> descriptor = new ListStateDescriptor<>("topology-state", Topology.class);
+        ListStateDescriptor<Timestamped<Topology>> descriptor =
+                new ListStateDescriptor<>("topology-state", TypeInformation.of(new TypeHint<Timestamped<Topology>>() {}));
 
         topologyState = context.getOperatorStateStore().getListState(descriptor);
 
         if (context.isRestored()) {
             topology = getTopologyFromState();
+            LOG.info("Restored topology timestampNs={}", topology == null ? "null" : topology.getTimestampNs());
         }
     }
 
     @Override
-    public void processElement(GnmiEvent gnmiEvent, ProcessFunction<GnmiEvent, Topology>.Context ctx, Collector<Topology> out) {
+    public void processElement(GnmiEvent gnmiEvent, ProcessFunction<GnmiEvent, Timestamped<Topology>>.Context ctx, Collector<Timestamped<Topology>> out) {
+        long eventTs = gnmiEvent.getTimestamp();
         // TODO: Implement delete handling
         if (topology == null) {
-            topology = new Topology();
+            topology = new Timestamped<>(new Topology(), eventTs);
         }
-        topology.apply(gnmiEvent);
+        topology.getValue().apply(gnmiEvent);
+        if (topology.isOlderThan(eventTs)) {
+            topology.setTimestampNs(eventTs);
+        }
         // TODO: Maybe need to use deep copy?
         out.collect(topology);
     }
@@ -57,8 +66,8 @@ public class TopologyProcessFunction extends ProcessFunction<GnmiEvent, Topology
     }
 
     // Always returns the first object in the ListState because there should only be one Topology inside
-    private Topology getTopologyFromState() throws Exception {
-        Iterator<Topology> iterator = topologyState.get().iterator();
+    private Timestamped<Topology> getTopologyFromState() throws Exception {
+        Iterator<Timestamped<Topology>> iterator = topologyState.get().iterator();
         return iterator.hasNext() ? iterator.next() : null;
     }
 }
