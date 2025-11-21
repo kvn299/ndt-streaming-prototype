@@ -62,12 +62,6 @@ public class NeighborInfo implements Serializable {
         if (event.getChassisIdType() != null) {
             chassisIdType = event.getChassisIdType();
         }
-        if (event.getCapabilityEnabled() != null) {
-            if (capabilityEnabled == null) {
-                capabilityEnabled = new Timestamped<>(event.getCapabilityEnabled(), event.getTimestamp());
-            } else {
-                capabilityEnabled.updateIfOutdated(event.getCapabilityEnabled(), event.getTimestamp());
-            }
-        }
+        capabilityEnabled = Timestamped.updateOrCreate(capabilityEnabled, event.getCapabilityEnabled(), event.getTimestamp());
     }
 }

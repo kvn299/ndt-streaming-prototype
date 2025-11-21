@@ -1,9 +1,12 @@
 package com.github.kvn299;
 
+import com.github.kvn299.functions.DeviceTwinProcessFunction;
 import com.github.kvn299.functions.TopologyProcessFunction;
 import com.github.kvn299.model.common.Timestamped;
 import com.github.kvn299.model.domain.Topology;
+import com.github.kvn299.model.events.UnifiedNdtEvent;
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.model.events.internal.VirtualHopEvent;
 import com.github.kvn299.serialization.GnmiEventArrayDeserializationSchema;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.functions.FlatMapFunction;
@@ -16,6 +19,7 @@ import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsIni
 import org.apache.flink.streaming.api.datastream.BroadcastStream;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.KeyedStream;
+import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 import org.apache.flink.util.Collector;
 import org.apache.kafka.clients.consumer.OffsetResetStrategy;
@@ -109,7 +113,6 @@ public class DataStreamJob {
             @Override
             public void flatMap(GnmiEvent[] eventArray, Collector<GnmiEvent> out) {
                 for (GnmiEvent event : eventArray) {
-                    LOG.info("COLLECT!");
                     out.collect(event);
                 }
             }
@@ -128,10 +131,23 @@ public class DataStreamJob {
                 .setParallelism(1)
                 .broadcast(topologyStateDescriptor);
 
-        DataStream<GnmiEvent> unifiedEventStream = stateEventStream.union(telemetryEventStream);
 
-        KeyedStream<GnmiEvent, String> keyedDeviceStream = unifiedEventStream
-                .keyBy(GnmiEvent::getNodeId);
+        DataStream<UnifiedNdtEvent> telemetryUnifiedEventStream = telemetryEventStream
+                .map(telemetryEvent -> (UnifiedNdtEvent) telemetryEvent)
+                .returns(TypeInformation.of(new TypeHint<UnifiedNdtEvent>(){}));
+
+        DataStream<UnifiedNdtEvent> stateUnifiedEventStream = stateEventStream
+                .map(stateEvent -> (UnifiedNdtEvent) stateEvent)
+                .returns(TypeInformation.of(new TypeHint<UnifiedNdtEvent>(){}));
+
+
+        KeyedStream<UnifiedNdtEvent, String> keyedDeviceStream = stateUnifiedEventStream
+                .union(telemetryUnifiedEventStream)
+                .keyBy(UnifiedNdtEvent::getNodeId);
+
+        SingleOutputStreamOperator<VirtualHopEvent> virtualHopEventStream = keyedDeviceStream
+                .connect(topologyBroadcastStream)
+                .process(new DeviceTwinProcessFunction());
 
         // Execute program, beginning computation
         env.execute("Flink Java API Skeleton");

@@ -15,6 +15,13 @@ import java.util.Map;
 @Setter
 @NoArgsConstructor
 public class AftIpv4EntryEvent extends GnmiEvent {
+    /*
+     * Note about DELETE:
+     * If NHG is disabled/deleted -> delete notification; new one will be created when enabled
+     * If all interfaces of NHG are disabled -> delete notification; same NHG will be used
+     * If some interfaces of NHG are disabled -> sends update, but it just contains the already existing ID of NHG with no further info
+     */
+
     // Tags, should never be null
     @NotNull
     private String networkInstanceName; // string

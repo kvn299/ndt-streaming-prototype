@@ -45,7 +45,8 @@ subscriptions:
   icmp_stats:
     paths:
       - /network-instance[name=default]/icmp/statistics/type[name=*]
-    stream-mode: on_change
+    stream-mode: sample
+    sample-interval: 10s
     outputs:
       - out-stdout
       - out-kafka-gnmi-telemetry

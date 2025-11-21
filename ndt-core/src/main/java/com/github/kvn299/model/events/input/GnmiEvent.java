@@ -1,5 +1,7 @@
 package com.github.kvn299.model.events.input;
 
+import com.github.kvn299.model.events.EventType;
+import com.github.kvn299.model.events.UnifiedNdtEvent;
 import com.github.kvn299.model.events.input.state.*;
 import com.github.kvn299.model.events.input.telemetry.IcmpStatsEvent;
 import com.github.kvn299.model.events.input.telemetry.PlatformCpuEvent;
@@ -53,7 +55,7 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Getter
 @Setter
-public abstract class GnmiEvent implements Serializable {
+public abstract class GnmiEvent implements UnifiedNdtEvent, Serializable {
     // Note on counter64/Long:
     // SR Linux YANG models use counter64 (unsigned 64-bit), but Java long/Long (signed 64-bit) is used here
     // Theoretically BigInteger would be correct, but Long is pragmatic because:
@@ -71,6 +73,11 @@ public abstract class GnmiEvent implements Serializable {
     protected String nodeId; // custom tag extracted from the source field via processors (see gnmic.yml)
     @Nullable
     protected String[] deletes; // string
+
+    @Override
+    public EventType getEventType() {
+        return EventType.GNMI;
+    }
 
     @SuppressWarnings("unused")
     @JsonProperty("tags")

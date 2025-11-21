@@ -26,4 +26,19 @@ public class Timestamped<T> implements Serializable {
         value = newValue;
         timestampNs = newTs;
     }
+
+    /**
+     * Updates the given Timestamped object with a new value and timestamp if the new value is non-null and has a newer timestamp.
+     * If the current object is null, a new Timestamped instance is created.
+     */
+    public static <T> Timestamped<T> updateOrCreate(Timestamped<T> current, T newValue, long newTs) {
+        if (newValue == null) {
+            return current;
+        }
+        if (current == null) {
+            return new Timestamped<>(newValue, newTs);
+        }
+        current.updateIfOutdated(newValue, newTs);
+        return current;
+    }
 }

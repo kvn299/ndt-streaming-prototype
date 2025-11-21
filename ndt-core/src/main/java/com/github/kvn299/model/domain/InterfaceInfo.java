@@ -49,15 +49,7 @@ public class InterfaceInfo implements Serializable {
     }
 
     private void insertInterfaceOperStateEvent(InterfaceOperStateEvent event) {
-        OperState newOperState = event.getOperState();
-        if (newOperState == null) {
-            return;
-        }
-        if (operState == null) {
-            operState = new Timestamped<>(newOperState, event.getTimestamp());
-        } else {
-            operState.updateIfOutdated(newOperState, event.getTimestamp());
-        }
+        operState = Timestamped.updateOrCreate(operState, event.getOperState(), event.getTimestamp());
         // no further updates and calls along the "chain" because InterfaceOperStateEvent doesn't include any other updates
     }
 

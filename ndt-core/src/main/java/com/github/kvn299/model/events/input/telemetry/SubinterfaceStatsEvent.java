@@ -1,6 +1,7 @@
 package com.github.kvn299.model.events.input.telemetry;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.model.events.input.SubinterfaceEvent;
 import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,7 +16,7 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class SubinterfaceStatsEvent extends GnmiEvent {
+public class SubinterfaceStatsEvent extends GnmiEvent implements SubinterfaceEvent {
     // Tags, should never be null
     @NotNull
     private String interfaceName;

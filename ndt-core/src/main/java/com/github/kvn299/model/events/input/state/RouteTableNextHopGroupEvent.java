@@ -16,6 +16,35 @@ import java.util.Map;
 @Setter
 @NoArgsConstructor
 public class RouteTableNextHopGroupEvent extends GnmiEvent {
+     /*
+     * Note on list synchronization and DELETE events for next-hop-groups:
+     *
+     * This event represents a granular update for a next-hop-group (NHG).
+     * Reconstructing the complete state of a NHG's next-hop list poses some issues with ON_CHANGE subscriptions
+     * on SR Linux due to the following observed behaviors:
+     *
+     * 1. No explicit deletes for individual members: When a single next-hop (NH) is removed from a group
+     *    (e.g., by disabling an interface), the gNMI server does NOT send a delete notification for that specific NH path.
+     *    Instead, it only sends update notifications for the remaining members representing the "new state". The only delete
+     *    that is received is for the entire NHG if the group itself is removed or all NHs of that group are deleted/removed (not just disabled).
+     *
+     * 2. Updates may be scattered across gNMI notifications/SubscriptionResponses:
+     *    The update notifications for the members of a single NHG can be scattered across multiple, independent
+     *    gNMI notification messages, each with its own timestamp.
+     *
+     * The issue:
+     * Since there are no deletes, it should be assumed that every update is a full replacement
+     * (updating the list with each event would miss deletions). This is not safe, because scattered updates are possible.
+     * The client (this Flink job) can't distinguish between an incremental ADD operation and a full REPLACE of the NHs of the group.
+     *
+     * Possible workaround:
+     * It's possible to use an update-based technique (which would miss deletions) in addition to a periodic full re-sync
+     * by using a secondary sample-based subscription. But this of course would still not fix temporary inconsistencies.
+     *
+     * Final note:
+     * I asked on the discord of SR Linux for assistance since this behavior might also just be a bug.
+     */
+
     // Tags, should never be null (except nextHopId)
     @NotNull
     private String networkInstanceName; // string

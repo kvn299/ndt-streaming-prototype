@@ -1,6 +1,7 @@
 package com.github.kvn299.model.events.input.telemetry;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.model.events.input.PlatformEvent;
 import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,7 +15,7 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class PlatformCpuEvent extends GnmiEvent {
+public class PlatformCpuEvent extends GnmiEvent implements PlatformEvent {
     // Tags, should never be null
     @NotNull
     private String controlSlot; // string

@@ -17,6 +17,12 @@ import java.util.Map;
 @Setter
 @NoArgsConstructor
 public class RouteTableNextHopEvent extends GnmiEvent {
+    /*
+     * Note about DELETE:
+     * NHs get deleted when the hop is unavailable, e.g. when the corresponding interface gets disabled,
+     * when you disable the admin-state of the NH in the NHG or delete something such that the NH is not necessary anymore.
+     */
+
     // Tags, should never be null
     @NotNull
     private String networkInstanceName;

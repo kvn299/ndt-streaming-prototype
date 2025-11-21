@@ -18,6 +18,15 @@ import java.util.Map;
 @Setter
 @NoArgsConstructor
 public class LldpNeighborsEvent extends GnmiEvent implements TopologyEvent {
+    /*
+     * Note about DELETE:
+     * When a LLDP neighbor is not connected to a router anymore, this router emits a "delete" in the gNMI notification.
+     * This happens even if the neighbor initiated the disconnect (e.g., by disabling the interface, disconnecting the cable, or rebooting).
+     * gNMI will send DELETE events with delete array that contain paths like (though deleting the capability is unnecessary since the parent is deleted):
+     * - "/srl_nokia-system:system/srl_nokia-lldp:lldp/interface/neighbor/capability"
+     * - "/srl_nokia-system:system/srl_nokia-lldp:lldp/interface/neighbor" (complete neighbor deletion)
+     */
+
     // Tags, should never be null
     @NotNull
     private String neighborId; // string: System generated identifier for the remote neighbor; should be same as chassis-id in practice

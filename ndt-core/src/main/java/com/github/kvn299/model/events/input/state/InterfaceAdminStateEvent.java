@@ -2,6 +2,7 @@ package com.github.kvn299.model.events.input.state;
 
 import com.github.kvn299.model.common.enums.AdminState;
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.model.events.input.InterfaceEvent;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,7 +15,7 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class InterfaceAdminStateEvent extends GnmiEvent {
+public class InterfaceAdminStateEvent extends GnmiEvent implements InterfaceEvent {
     // Tags, should never be null
     @NotNull
     private String interfaceName; // string
