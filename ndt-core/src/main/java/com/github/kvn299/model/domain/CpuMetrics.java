@@ -15,11 +15,12 @@ import java.io.Serializable;
 public class CpuMetrics implements Serializable {
     private String cpuIndex; // "all", "0", "1",...
 
-    // These telemetry values are nullable because gNMI samples may omit individual values when the device cannot provide them.
-    // Missing data is represented as null so no older values are carried under a newer timestamp (null = no value reported).
-    // Example: average-per-minute is absent until the first minute elapsed, so null is stored until a value is reported.
+    // gNMI subscription uses parent path with json_ietf encoding, so all fields arrive atomically in a single event
+    // with the same timestamp -> no null-checks needed during apply()
     private Integer instant; // Percentage: 0-100
-    private Integer averagePerMinute; // Percentage: 0-100
+    private Integer averagePerMinute; // Percentage: 0-100 (1 minute average)
+    private Integer average5Minutes; // Percentage: 0-100 (5 minute average)
+    private Integer average15Minutes; // Percentage: 0-100 (15 minute average)
 
     public void setInitialImmutableValues(PlatformCpuEvent event) {
         if (cpuIndex != null) {
@@ -31,5 +32,7 @@ public class CpuMetrics implements Serializable {
     public void apply(PlatformCpuEvent event) {
         instant = event.getInstant();
         averagePerMinute = event.getAveragePerMinute();
+        average5Minutes = event.getAverage5Minutes();
+        average15Minutes = event.getAverage15Minutes();
     }
 }

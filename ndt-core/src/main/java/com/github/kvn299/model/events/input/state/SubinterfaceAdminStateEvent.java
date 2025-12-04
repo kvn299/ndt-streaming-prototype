@@ -20,7 +20,7 @@ public class SubinterfaceAdminStateEvent extends GnmiEvent implements Subinterfa
     // Tags, should never be null
     @NotNull
     private String interfaceName; // string
-    private int subinterfaceIndex; // uint32
+    private int subinterfaceIndex; // uint32 (should be Long to cover full range, but int is enough in practice)
 
     // Values, may be null
     @Nullable

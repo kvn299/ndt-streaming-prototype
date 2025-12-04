@@ -15,24 +15,46 @@ services:
 ##    command: ["sleep", "infinity"]
 
   gnmic:
-    # Temporary local image based on the fix for my bug report (kvn299): https://github.com/openconfig/gnmic/issues/753 (issue created by hellt)
+    # Temporary local image based on the fix for my bug report (kvn299) not necessary anymore: https://github.com/openconfig/gnmic/issues/753 (issue created by hellt),
+    # since it was merged into main branch and included in latest release.
     # Allows to use encoding: json_ietf in conjunction with format: event which raised issues with some paths
-    image: gnmic:0.42.0-fix753 # ghcr.io/openconfig/gnmic:latest
+    image: ghcr.io/openconfig/gnmic:latest
     container_name: gnmic
+    restart: unless-stopped
     volumes:
       - ./configs/gnmic/gnmic.yml:/app/gnmic.yml:ro
     networks:
-      - ndt-network
-      - clab-network
+      ndt-network: {}
+      clab-network:
+        ipv4_address: 172.20.20.8
     depends_on:
       kafka-init:
         condition: service_healthy
     command: "subscribe --config /app/gnmic.yml"
 
+  goflow:
+    image: netsampler/goflow2:latest
+    container_name: goflow
+    restart: unless-stopped
+    depends_on:
+      kafka-init:
+        condition: service_healthy
+    networks:
+      ndt-network: {}
+      clab-network:
+        ipv4_address: 172.20.20.5
+    command:
+      - -transport=kafka
+      - -transport.kafka.brokers=kafka:19092
+      - -transport.kafka.topic=sflow_traffic
+      - -format=json
+      - -listen=sflow://:6343
+
   # Use flink in session mode for easier deployment of updates jars during development (production environment should use application mode)
   flink-jobmanager:
     image: flink:2.1.0-java17
     container_name: flink-jobmanager
+    restart: unless-stopped
     volumes:
       - ../ndt-core/target:/opt/flink/usrlib:ro # default folder for application mode
     ports:
@@ -49,6 +71,7 @@ services:
   flink-taskmanager:
     image: flink:2.1.0-java17
     container_name: flink-taskmanager
+    restart: unless-stopped
 #    deploy:
 #      replicas: 3
     ports:
@@ -68,7 +91,7 @@ services:
     # Use Kafka 4.0.0 because it uses KRaft mode by default (ZooKeeper is deprecated)
     image: apache/kafka:4.0.0
     container_name: kafka
-    restart: always
+    restart: unless-stopped
     # Normally, the Kafka process would create "/tmp/kafka-logs" itself with correct permissions.
     # However, because a named volume ("kafka-data") is mounted into that path, the directory inherits the root ownership
     # from the host volume created by Docker. This prevents the non-root "appuser" (UID 1000) inside the container from writing to it.
@@ -166,7 +189,7 @@ services:
       retries: 10
     environment:
       # The topics to create if necessary
-      KAFKA_TOPICS: "gnmi_telemetry gnmi_state gnmi_topology"
+      KAFKA_TOPICS: "gnmi_telemetry gnmi_state gnmi_topology sflow_traffic"
     # Override entrypoint to skip broker startup and run topic creation script
     entrypoint: [ "/bin/sh", "-c" ]
     command: |

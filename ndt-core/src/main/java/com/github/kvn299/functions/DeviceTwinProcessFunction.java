@@ -6,10 +6,8 @@ import com.github.kvn299.model.events.UnifiedNdtEvent;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.model.events.input.InterfaceEvent;
 import com.github.kvn299.model.events.input.PlatformEvent;
-import com.github.kvn299.model.events.input.state.AftIpv4EntryEvent;
-import com.github.kvn299.model.events.input.state.RouteTableNextHopEvent;
-import com.github.kvn299.model.events.input.state.RouteTableNextHopGroupEvent;
-import com.github.kvn299.model.events.input.state.SystemNameEvent;
+import com.github.kvn299.model.events.input.SflowEvent;
+import com.github.kvn299.model.events.input.state.*;
 import com.github.kvn299.model.events.input.telemetry.IcmpStatsEvent;
 import com.github.kvn299.model.events.internal.VirtualHopEvent;
 import org.apache.flink.api.common.functions.OpenContext;
@@ -22,6 +20,8 @@ import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.api.common.typeinfo.Types;
 import org.apache.flink.streaming.api.functions.co.KeyedBroadcastProcessFunction;
 import org.apache.flink.util.Collector;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Central processing unit for all events related to a specific network device.
@@ -41,6 +41,8 @@ import org.apache.flink.util.Collector;
  * Flink's makes sure that keyed state is isolated per-key, scales with respect to the partitioning and is efficiently redistributed.
  */
 public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<String, UnifiedNdtEvent, Timestamped<Topology>, VirtualHopEvent> {
+    private static final Logger LOG = LoggerFactory.getLogger(DeviceTwinProcessFunction.class);
+
     // TODO: SIND WATERMARKS EIN PROBLEM WEGEN TIMESTAMPS BEI VHE?
 
     private static final String TOPOLOGY_KEY = "topology";
@@ -69,6 +71,12 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
     // interfaceName -> InterfaceReport
     private transient MapState<String, InterfaceReport> interfaceNameToReport;
 
+    // Lookup for sFlow ifIndex mapping:
+    // sFlow packets reference interfaces by ifIndex (e.g., "out_if" field). While ifIndex is stored in InterfaceReport,
+    // this separate MapState provides O(1) lookup without reading full InterfaceReports from State.
+    // Note: ifIndex is stable (rarely changes), timestamp probably not needed but kept for consistency.
+    private transient MapState<Long, Timestamped<String>> ifIndexToName;
+
     // System:
     private transient ValueState<SystemIdentity> systemIdentity;
 
@@ -85,6 +93,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
         super.open(openContext);
         initRouteTableStates();
         initInterfaceReportState();
+        initIfIndexLookupState();
         initSystemIdentityState();
         initPlatformMetricsState();
         initIcmpStatsState();
@@ -111,7 +120,11 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
         Timestamped<Topology> topology = ctx.getBroadcastState(topologyStateDescriptor).get(TOPOLOGY_KEY);
 
         if (unifiedNdtEvent instanceof GnmiEvent gnmiEvent) {
+            LOG.debug("Processing GnmiEvent: type={}, nodeId={}, timestamp={}", gnmiEvent.getName(),
+                    gnmiEvent.getNodeId(), gnmiEvent.getTimestamp());
             processEvent(gnmiEvent);
+        } else if (unifiedNdtEvent instanceof SflowEvent sflowEvent) {
+
         }
 
         // TODO: Add handling for other event types
@@ -185,6 +198,14 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
         }
         interfaceReport.apply(gnmiEvent);
         interfaceNameToReport.put(interfaceName, interfaceReport);
+
+        // Update ifIndex lookup for fast sFlow packet mapping
+        if (gnmiEvent instanceof InterfaceIfIndexEvent ifIndexEvent && ifIndexEvent.getIfIndex() != null) {
+            Long ifIndex = ifIndexEvent.getIfIndex();
+            Timestamped<String> current = ifIndexToName.get(ifIndex);
+            Timestamped<String> updated = Timestamped.updateOrCreate(current, interfaceName, ifIndexEvent.getTimestamp());
+            ifIndexToName.put(ifIndex, updated);
+        }
     }
 
     private void updateSystemIdentity(SystemNameEvent event) throws Exception {
@@ -251,6 +272,15 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
                 TypeInformation.of(InterfaceReport.class)
         );
         interfaceNameToReport = getRuntimeContext().getMapState(interfaceReportDescriptor);
+    }
+
+    private void initIfIndexLookupState() {
+        MapStateDescriptor<Long, Timestamped<String>> ifIndexLookupDescriptor = new MapStateDescriptor<>(
+                "ifindex-to-interface-name",
+                Types.LONG,
+                TypeInformation.of(new TypeHint<Timestamped<String>>() {})
+        );
+        ifIndexToName = getRuntimeContext().getMapState(ifIndexLookupDescriptor);
     }
 
     private void initSystemIdentityState() {

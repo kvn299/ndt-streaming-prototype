@@ -1,5 +1,11 @@
 name: real-network
 
+# Explicitly name the management network so we can attach data ports to it
+# Use "clab" to match the external network expected by docker-compose.yml
+mgmt:
+  network: clab
+  ipv4-subnet: 172.20.20.0/24
+
 # Remove prefix (default prefix is clab-<lab-name>, e.g. clab-dev-<node-name>)
 prefix: ${CLAB_PREFIX:=""}
 
@@ -8,18 +14,22 @@ topology:
     srl1:
       kind: nokia_srlinux
       image: ghcr.io/nokia/srlinux:25.7.2
+      mgmt-ipv4: 172.20.20.2
       startup-config: ./configs/srl1.cli
     srl2:
       kind: nokia_srlinux
       image: ghcr.io/nokia/srlinux:25.7.2
+      mgmt-ipv4: 172.20.20.3
       startup-config: ./configs/srl2.cli
     srl3:
       kind: nokia_srlinux
       image: ghcr.io/nokia/srlinux:25.7.2
+      mgmt-ipv4: 172.20.20.4
       startup-config: ./configs/srl3.cli
     lnx1:
       kind: linux
       image: alpine:latest
+      mgmt-ipv4: 172.20.20.6
       binds:
         - ./configs/lnx1.sh:/tmp/setup.sh
       exec:
@@ -27,13 +37,55 @@ topology:
     lnx2:
       kind: linux
       image: alpine:latest
+      mgmt-ipv4: 172.20.20.7
       binds:
         - ./configs/lnx2.sh:/tmp/setup.sh
       exec:
         - sh /tmp/setup.sh
   links:
+    # Links between routers and linux hosts
     - endpoints: ["srl1:e1-1", "srl2:e1-1"]
     - endpoints: ["srl1:e1-2", "lnx1:eth1"]
     - endpoints: ["srl2:e1-2", "lnx2:eth1"]
     - endpoints: ["srl3:e1-1", "srl1:e1-3"]
     - endpoints: ["srl3:e1-2", "srl2:e1-3"]
+    # sFlow collector links for all routers via connection to management network/bridge:
+    # See here: https://containerlab.dev/manual/topo-def-file/#mgmt-net)
+    - endpoints: ["srl1:e1-4", "mgmt-net:srl1-e1-4"]
+    - endpoints: ["srl2:e1-4", "mgmt-net:srl2-e1-4"]
+    - endpoints: ["srl3:e1-3", "mgmt-net:srl3-e1-3"]
+    # Background: SR Linux routers have a mgmt0 interface (e.g., srl1: 172.20.20.2/24) which is part of the management network.
+    # However, this interface belongs to "network-instance mgmt" and sFlow cannot send traffic through the mgmt network-instance
+    # (see here: https://documentation.nokia.com/srlinux/25-7/books/oam/sflow.html#configuring-sflow-collectors).
+    # This means the mgmt0 interface cannot be used to reach the sFlow collector, even though it's on the same network.
+    #
+    # Alternative solutions that were considered:
+    # 1. Running GoFlow as a containerlab node
+    #    Could connect directly via: - endpoints: ["srl1:e1-4", "goflow:eth1"]
+    #    The GoFlow collector would get an IP on the SR Linux data-plane network and could reach Kafka via its management IP (172.20.20.x)
+    #    without additional routing complexity.
+    #    
+    #    Problem: GoFlow requires Kafka to be available on startup, otherwise it crashes. While containerlab has a
+    #    mechanism called "wait-for", it only works between nodes that are managed by containerlab. It cannot wait for
+    #    external Docker Compose services like Kafka. Workarounds exist but add complexity. Additionally, if GoFlow
+    #    crashes and containerlab restarts it, the eth1 interface sometimes fails to initialize properly, making it
+    #    impossible to receive sFlow data.
+    #    Docker Compose handles this cleanly with "depends_on" and proper service orchestration. Keeping infrastructure
+    #    services (e.g., gNMIc, GoFlow, Kafka, Flink) separate from topology nodes (routers, hosts) also makes the architecture clearer.
+    #
+    # 2. Patching data interface into management bridge (current approach)
+    #    A data interface gets connected to the management network's Docker bridge using containerlab's "mgmt-net" keyword.
+    #    The interface is assigned an IP from the management subnet (172.20.20.x) but configured in network-instance "default"
+    #    instead of "mgmt".
+    #
+    # How the "mgmt-net" keyword works:
+    # The endpoint "mgmt-net:srl1-e1-4" tells containerlab to connect the e1-4 interface directly to the Docker bridge
+    # that hosts the management network. This isn't a direct connection to the goflow container, but rather a connection
+    # of e1-4 to the same L2 network as all mgmt0 interfaces.
+    # 
+    # Why this works in practice (IP configuration and network-instance):
+    # The data interface e1-4 gets an IP like 172.20.20.10/24 (same subnet as mgmt0: 172.20.20.2). However, this IP is
+    # configured in "network-instance default" (not "network-instance mgmt").
+    # This is the key: the IP address belongs to the management network's addressing scheme, but exists in the context of
+    # the data-plane network-instance. SR Linux can then route sFlow traffic through network-instance "default" which is
+    # allowed, while the actual packets still reach the management network through the L2 bridge connection.

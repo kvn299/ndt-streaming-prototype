@@ -22,9 +22,11 @@ public class PlatformMemoryEvent extends GnmiEvent implements PlatformEvent {
 
     // Values, may be null
     @Nullable
-    private Long utilization; // uint64
+    private Long utilization; // uint64 (percentage)
     @Nullable
-    private Long free; // uint64
+    private Long free; // uint64 (bytes)
+    @Nullable
+    private Long physical; // uint64 (bytes, total physical memory) 
 
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
@@ -39,5 +41,6 @@ public class PlatformMemoryEvent extends GnmiEvent implements PlatformEvent {
         }
         this.utilization = DeserializationUtil.getLongValue(values, "utilization");
         this.free = DeserializationUtil.getLongValue(values, "free");
+        this.physical = DeserializationUtil.getLongValue(values, "physical");
     }
 }

@@ -36,7 +36,9 @@ class PlatformCpuEventTest {
                         },
                         "values": {
                             "instant": 67,
-                            "average-1": 9
+                            "average-1": 9,
+                            "average-5": 8,
+                            "average-15": 7
                         }
                     }
                 ]
@@ -56,6 +58,8 @@ class PlatformCpuEventTest {
         assertEquals("all", event.getCpuIndex());
         assertEquals(67, event.getInstant());
         assertEquals(9, event.getAveragePerMinute());
+        assertEquals(8, event.getAverage5Minutes());
+        assertEquals(7, event.getAverage15Minutes());
     }
 
     @Test
@@ -74,7 +78,9 @@ class PlatformCpuEventTest {
                         },
                         "values": {
                             "instant": 45,
-                            "average-1": 12
+                            "average-1": 12,
+                            "average-5": 10,
+                            "average-15": 8
                         }
                     },
                     {
@@ -89,7 +95,9 @@ class PlatformCpuEventTest {
                         },
                         "values": {
                             "instant": 78,
-                            "average-1": 25
+                            "average-1": 25,
+                            "average-5": 20,
+                            "average-15": 15
                         }
                     }
                 ]
@@ -107,6 +115,8 @@ class PlatformCpuEventTest {
         assertEquals("A", event1.getControlSlot());
         assertEquals(45, event1.getInstant());
         assertEquals(12, event1.getAveragePerMinute());
+        assertEquals(10, event1.getAverage5Minutes());
+        assertEquals(8, event1.getAverage15Minutes());
 
         PlatformCpuEvent event2 = (PlatformCpuEvent) result[1];
         assertEquals("srl2:57401", event2.getSource());
@@ -114,5 +124,7 @@ class PlatformCpuEventTest {
         assertEquals("B", event2.getControlSlot());
         assertEquals(78, event2.getInstant());
         assertEquals(25, event2.getAveragePerMinute());
+        assertEquals(20, event2.getAverage5Minutes());
+        assertEquals(15, event2.getAverage15Minutes());
     }
 }

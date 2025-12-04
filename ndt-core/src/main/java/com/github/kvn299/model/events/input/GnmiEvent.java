@@ -3,10 +3,7 @@ package com.github.kvn299.model.events.input;
 import com.github.kvn299.model.events.EventType;
 import com.github.kvn299.model.events.UnifiedNdtEvent;
 import com.github.kvn299.model.events.input.state.*;
-import com.github.kvn299.model.events.input.telemetry.IcmpStatsEvent;
-import com.github.kvn299.model.events.input.telemetry.PlatformCpuEvent;
-import com.github.kvn299.model.events.input.telemetry.PlatformMemoryEvent;
-import com.github.kvn299.model.events.input.telemetry.SubinterfaceStatsEvent;
+import com.github.kvn299.model.events.input.telemetry.*;
 import com.github.kvn299.model.events.input.topology.InterfaceOperStateEvent;
 import com.github.kvn299.model.events.input.topology.LldpNeighborsEvent;
 import com.github.kvn299.model.events.input.topology.SubinterfaceOperStateEvent;
@@ -35,12 +32,15 @@ import java.util.Map;
 )
 @JsonSubTypes({
         // Telemetry events
+        @JsonSubTypes.Type(value = InterfaceTrafficRateEvent.class, name = "interface_traffic_rate"),
         @JsonSubTypes.Type(value = SubinterfaceStatsEvent.class, name = "subinterface_stats"),
         @JsonSubTypes.Type(value = IcmpStatsEvent.class, name = "icmp_stats"),
         @JsonSubTypes.Type(value = PlatformMemoryEvent.class, name = "platform_memory"),
         @JsonSubTypes.Type(value = PlatformCpuEvent.class, name = "platform_cpu"),
         // State events
         @JsonSubTypes.Type(value = InterfaceAdminStateEvent.class, name = "interface_admin_state"),
+        @JsonSubTypes.Type(value = InterfacePortSpeedEvent.class, name = "interface_port_speed"),
+        @JsonSubTypes.Type(value = InterfaceIfIndexEvent.class, name = "interface_ifindex"),
         @JsonSubTypes.Type(value = SubinterfaceAdminStateEvent.class, name = "subinterface_admin_state"),
         @JsonSubTypes.Type(value = InterfaceIpv4AddressEvent.class, name = "interface_ipv4_address"),
         @JsonSubTypes.Type(value = AftIpv4EntryEvent.class, name = "aft_ipv4_entry"),

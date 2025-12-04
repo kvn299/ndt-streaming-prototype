@@ -19,7 +19,7 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class SubinterfaceReport implements Serializable {
     private String interfaceName;
-    private int subinterfaceIndex;
+    private int subinterfaceIndex; // uint32 (should be Long to cover full range, but int is enough in practice)
 
     // State data
     private Timestamped<AdminState> adminState;

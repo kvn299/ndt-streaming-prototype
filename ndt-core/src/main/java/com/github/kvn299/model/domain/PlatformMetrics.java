@@ -26,7 +26,7 @@ public class PlatformMetrics implements Serializable {
     private Map<String, Timestamped<CpuMetrics>> cpuMetricsMap = new HashMap<>();
 
     // Memory metrics
-    // Sampled: All fie update notification -> need only one timestamp
+    // Sampled: All fields arrive in a single, complete gNMI update notification -> need only one timestamp
     private Timestamped<MemoryMetrics> memoryMetrics;
 
     public void setInitialImmutableValues(PlatformEvent event) {

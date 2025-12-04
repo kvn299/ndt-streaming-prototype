@@ -13,8 +13,8 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SubinterfaceMetrics implements Serializable {
-    // These counters are nullable because gNMI samples may omit individual values when the device cannot provide them.
-    // Missing data is represented as null so no older values are carried under a newer timestamp (null = no value reported).
+    // gNMI subscription uses parent path with json_ietf encoding, so all fields arrive atomically in a single event
+    // with the same timestamp -> no null-checks needed during apply()
     private Long inOctets;
     private Long outOctets;
     private Long inPackets;
@@ -23,6 +23,10 @@ public class SubinterfaceMetrics implements Serializable {
     private Long outDiscardedPackets;
     private Long inErrorPackets;
     private Long outErrorPackets;
+    private Long inForwardedPackets;
+    private Long outForwardedPackets;
+    private Long inForwardedOctets;
+    private Long outForwardedOctets;
 
     public void apply(SubinterfaceStatsEvent event) {
         inOctets = event.getInOctets();
@@ -33,5 +37,9 @@ public class SubinterfaceMetrics implements Serializable {
         outDiscardedPackets = event.getOutDiscardedPackets();
         inErrorPackets = event.getInErrorPackets();
         outErrorPackets = event.getOutErrorPackets();
+        inForwardedPackets = event.getInForwardedPackets();
+        outForwardedPackets = event.getOutForwardedPackets();
+        inForwardedOctets = event.getInForwardedOctets();
+        outForwardedOctets = event.getOutForwardedOctets();
     }
 }

@@ -18,7 +18,7 @@ public class InterfaceIpv4AddressEvent extends GnmiEvent implements Subinterface
     // Tags, should never be null
     @NotNull
     private String interfaceName; // string
-    private int subinterfaceIndex; // uint32
+    private int subinterfaceIndex; // uint32 (should be Long to cover full range, but int is enough in practice)
     @NotNull
     private String addressIpPrefix; // typedef/string ("ipv4-prefix-with-host-bits")
 

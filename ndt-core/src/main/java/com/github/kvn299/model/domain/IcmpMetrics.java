@@ -13,8 +13,8 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class IcmpMetrics implements Serializable {
-    // These counters are nullable because gNMI samples may omit individual values when the device cannot provide them.
-    // Missing data is represented as null so no older values are carried under a newer timestamp (null = no value reported).
+    // gNMI subscription uses parent path with json_ietf encoding, so all fields arrive atomically in a single event
+    // with the same timestamp -> no null-checks needed during apply()
     private Long inPackets;
     private Long outPackets;
     private Long outErrorPackets;

@@ -42,7 +42,11 @@ class SubinterfaceStatsEventTest {
                             "in-discarded-packets": "1",
                             "out-discarded-packets": "2",
                             "in-error-packets": "1",
-                            "out-error-packets": "2"
+                            "out-error-packets": "2",
+                            "in-forwarded-packets": "100",
+                            "out-forwarded-packets": "200",
+                            "in-forwarded-octets": "10000",
+                            "out-forwarded-octets": "20000"
                         }
                     }
                 ]
@@ -68,6 +72,10 @@ class SubinterfaceStatsEventTest {
         assertEquals(2L, event.getOutDiscardedPackets());
         assertEquals(1L, event.getInErrorPackets());
         assertEquals(2L, event.getOutErrorPackets());
+        assertEquals(100L, event.getInForwardedPackets());
+        assertEquals(200L, event.getOutForwardedPackets());
+        assertEquals(10000L, event.getInForwardedOctets());
+        assertEquals(20000L, event.getOutForwardedOctets());
     }
 
     @Test

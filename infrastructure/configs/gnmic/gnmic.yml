@@ -1,8 +1,5 @@
 # TODO: maybe create a processor that changes dashes to underscores for interoperability with telegraf when deserializing
 
-# TODO: BANDBREITE/AUSLASTUNG/KAPAZITÄT !!!
-
-
 username: admin
 password: NokiaSrl1!
 port: 57401
@@ -21,20 +18,26 @@ subscriptions:
   # ++++++++++++++++++++++++
   # +    gNMI TELEMETRY    +
   # ++++++++++++++++++++++++
+  # All telemetry subscriptions use sample mode with parent container paths.
+  # Subscribing to a parent path ensures all child values are sent in the same gNMI update notification.
+  # With json_ietf encoding, gNMIc additionally packs these values into a single event.
+  # Other encodings (e.g. json) may scatter values across multiple events within the same notification.
+  # Subscribing to individual leaf paths also causes scattering regardless of encoding.
+  # Unneeded fields are simply not mapped during deserialization (Jackson ignores unknown properties).
+
+  interface_traffic_rate:
+    paths:
+      - /interface[name=*]/traffic-rate
+    stream-mode: sample
+    sample-interval: 10s
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-telemetry
 
   subinterface_stats:
     paths:
-      - /interface[name=*]/subinterface[index=*]/statistics/in-octets
-      - /interface[name=*]/subinterface[index=*]/statistics/out-octets
-      - /interface[name=*]/subinterface[index=*]/statistics/in-packets
-      - /interface[name=*]/subinterface[index=*]/statistics/out-packets
-      - /interface[name=*]/subinterface[index=*]/statistics/in-discarded-packets
-      - /interface[name=*]/subinterface[index=*]/statistics/out-discarded-packets
-
-      # These paths are not supported on platforms 7220 IXR-Dx and 7220 IXR-Hx
-      # Other platforms can not be selected without a license, see: https://containerlab.dev/manual/kinds/srl/#license
-      # - /interface[name=*]/subinterface[index=*]/statistics/in-error-packets
-      # - /interface[name=*]/subinterface[index=*]/statistics/out-error-packets
+      - /interface[name=*]/subinterface[index=*]/statistics
+      # Unmapped: out-originated-*, in-matched-ra-packets
     stream-mode: sample
     sample-interval: 10s
     # suppress-redundant: false # not supported by SR Linux
@@ -53,8 +56,8 @@ subscriptions:
 
   platform_memory:
     paths:
-      - /platform/control[slot=*]/memory/utilization
-      - /platform/control[slot=*]/memory/free
+      - /platform/control[slot=*]/memory
+      # Unmapped: reserved
     stream-mode: sample
     sample-interval: 10s
     outputs:
@@ -63,9 +66,8 @@ subscriptions:
 
   platform_cpu:
     paths:
-      # For now, just subscribe to aggregated result ("all")
-      - /platform/control[slot=*]/cpu[index=all]/total/instant
-      - /platform/control[slot=*]/cpu[index=all]/total/average-1
+      # Subscribe to aggregated CPU stats ("all")
+      - /platform/control[slot=*]/cpu[index=all]/total
     stream-mode: sample
     sample-interval: 10s
     outputs:
@@ -81,6 +83,22 @@ subscriptions:
       - /interface[name=*]/admin-state
     stream-mode: on_change
     # heartbeat-interval: 60s # not supported by SR Linux
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
+
+  interface_ifindex:
+    paths:
+      - /interface[name=*]/ifindex
+    stream-mode: on_change
+    outputs:
+      - out-stdout
+      - out-kafka-gnmi-state
+
+  interface_port_speed:
+    paths:
+      - /interface[name=*]/ethernet/port-speed
+    stream-mode: on_change
     outputs:
       - out-stdout
       - out-kafka-gnmi-state
@@ -257,14 +275,15 @@ processors:
   drop-unnecessary-telemetry-events:
     event-drop:
       # Drop the event if this evaluates to true. Condition is checked on a per-event-basis (aka. not on the whole array)
+      # For sample-based subscriptions with parent paths + json_ietf encoding: checking one representative field per
+      # subscription is enough since all fields arrive atomically in one event.
+      # Fields checked: in-packets (subinterface_stats), instant (platform_cpu), utilization (platform_memory), in-packets (icmp_stats), in-bps (interface_traffic_rate)
       condition: >
         ( .deletes? // [] | length == 0 )
         and
         ( . as $evt
           | [
-            "in-packets", "out-packets", "out-error-packets", "instant", "average-1", "utilization", "free", "in-octets",
-            "out-octets", "in-packets", "out-packets", "in-discarded-packets", "out-discarded-packets", "in-error-packets",
-            "out-error-packets"
+            "in-packets", "instant", "utilization", "in-bps"
           ]
           | any(. as $k | $evt.values[$k]? )
           | not )
@@ -279,7 +298,7 @@ processors:
           | [
             "next-hop-group", "next-hop-group-network-instance", "origin-protocol", "admin-state", "type",
             "subinterface", "next-hop-group", "resolved", "resource-allocation-failed", "backup-active", "backup-next-hop-group",
-            "next-hop", "host-name", "domain-name"
+            "next-hop", "host-name", "domain-name", "ifindex", "port-speed"
           ]
           | any(. as $k | $evt.values[$k]? )
           | not )

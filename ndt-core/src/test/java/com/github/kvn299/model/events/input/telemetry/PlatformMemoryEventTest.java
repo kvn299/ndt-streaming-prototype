@@ -35,7 +35,8 @@ class PlatformMemoryEventTest {
                         },
                         "values": {
                             "free": "6454054912",
-                            "utilization": 61
+                            "utilization": 61,
+                            "physical": "16730238976"
                         }
                     }
                 ]
@@ -54,6 +55,7 @@ class PlatformMemoryEventTest {
         assertEquals("A", event.getControlSlot());
         assertEquals(6454054912L, event.getFree());
         assertEquals(61L, event.getUtilization());
+        assertEquals(16730238976L, event.getPhysical());
     }
 
     @Test
@@ -71,7 +73,8 @@ class PlatformMemoryEventTest {
                         },
                         "values": {
                             "free": "5368709120",
-                            "utilization": 55
+                            "utilization": 55,
+                            "physical": "16730238976"
                         }
                     },
                     {
@@ -85,7 +88,8 @@ class PlatformMemoryEventTest {
                         },
                         "values": {
                             "free": "7516192768",
-                            "utilization": 72
+                            "utilization": 72,
+                            "physical": "16730238976"
                         }
                     }
                 ]
@@ -103,6 +107,7 @@ class PlatformMemoryEventTest {
         assertEquals("A", event1.getControlSlot());
         assertEquals(5368709120L, event1.getFree());
         assertEquals(55L, event1.getUtilization());
+        assertEquals(16730238976L, event1.getPhysical());
 
         PlatformMemoryEvent event2 = (PlatformMemoryEvent) result[1];
         assertEquals("srl3:57401", event2.getSource());
@@ -110,5 +115,6 @@ class PlatformMemoryEventTest {
         assertEquals("B", event2.getControlSlot());
         assertEquals(7516192768L, event2.getFree());
         assertEquals(72L, event2.getUtilization());
+        assertEquals(16730238976L, event2.getPhysical());
     }
 }

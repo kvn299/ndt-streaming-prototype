@@ -27,6 +27,10 @@ public class PlatformCpuEvent extends GnmiEvent implements PlatformEvent {
     private Integer instant; // uint8 with range 0..100
     @Nullable
     private Integer averagePerMinute; // uint8 with range 0..100
+    @Nullable
+    private Integer average5Minutes; // uint8 with range 0..100
+    @Nullable
+    private Integer average15Minutes; // uint8 with range 0..100
 
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
@@ -42,5 +46,7 @@ public class PlatformCpuEvent extends GnmiEvent implements PlatformEvent {
         }
         this.instant = DeserializationUtil.getIntegerValue(values, "instant");
         this.averagePerMinute = DeserializationUtil.getIntegerValue(values, "average-1");
+        this.average5Minutes = DeserializationUtil.getIntegerValue(values, "average-5");
+        this.average15Minutes = DeserializationUtil.getIntegerValue(values, "average-15");
     }
 }

@@ -16,7 +16,7 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class SubinterfaceInfo implements Serializable {
     private String interfaceName;
-    private int subinterfaceIndex;
+    private int subinterfaceIndex; // uint32 (should be Long to cover full range, but int is enough in practice)
     private Timestamped<OperState> operState;
 
     public void setInitialImmutableValues(SubinterfaceOperStateEvent event) {

@@ -20,7 +20,7 @@ public class SubinterfaceStatsEvent extends GnmiEvent implements SubinterfaceEve
     // Tags, should never be null
     @NotNull
     private String interfaceName;
-    private int subinterfaceIndex;
+    private int subinterfaceIndex; // uint32 (should be Long to cover full range, but int is enough in practice)
 
     // Values, may be null
     @Nullable
@@ -39,6 +39,14 @@ public class SubinterfaceStatsEvent extends GnmiEvent implements SubinterfaceEve
     private Long inErrorPackets; // counter64
     @Nullable
     private Long outErrorPackets; // counter64
+    @Nullable
+    private Long inForwardedPackets; // counter64
+    @Nullable
+    private Long outForwardedPackets; // counter64
+    @Nullable
+    private Long inForwardedOctets; // counter64
+    @Nullable
+    private Long outForwardedOctets; // counter64
 
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
@@ -60,5 +68,9 @@ public class SubinterfaceStatsEvent extends GnmiEvent implements SubinterfaceEve
         this.outDiscardedPackets = DeserializationUtil.getLongValue(values, "out-discarded-packets");
         this.inErrorPackets = DeserializationUtil.getLongValue(values, "in-error-packets");
         this.outErrorPackets = DeserializationUtil.getLongValue(values, "out-error-packets");
+        this.inForwardedPackets = DeserializationUtil.getLongValue(values, "in-forwarded-packets");
+        this.outForwardedPackets = DeserializationUtil.getLongValue(values, "out-forwarded-packets");
+        this.inForwardedOctets = DeserializationUtil.getLongValue(values, "in-forwarded-octets");
+        this.outForwardedOctets = DeserializationUtil.getLongValue(values, "out-forwarded-octets");
     }
 }

@@ -13,13 +13,15 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MemoryMetrics implements Serializable {
-    // These telemetry values are nullable because gNMI samples may omit individual values when the device cannot provide them.
-    // Missing data is represented as null so no older values are carried under a newer timestamp (null = no value reported).
-    private Long utilizationBytes;
+    // gNMI subscription uses parent path with json_ietf encoding, so all fields arrive atomically in a single event
+    // with the same timestamp -> no null-checks needed during apply()
+    private Long utilizationPercent; // Percentage: 0-100
     private Long freeBytes;
+    private Long physicalBytes; // Total physical memory
 
     public void apply(PlatformMemoryEvent event) {
-        utilizationBytes = event.getUtilization();
+        utilizationPercent = event.getUtilization();
         freeBytes = event.getFree();
+        physicalBytes = event.getPhysical();
     }
 }
