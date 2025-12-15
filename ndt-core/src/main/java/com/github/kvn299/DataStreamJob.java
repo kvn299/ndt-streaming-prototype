@@ -67,7 +67,8 @@ public class DataStreamJob {
                 .withTimestampAssigner((eventArray, previousElementTimestamp) -> {
                     if (eventArray != null && eventArray.length > 0) {
                         // All events in an array have the same timestamp
-                        return eventArray[0].getTimestamp() / 1_000_000L; // Flink uses milliseconds
+                        // Timestamps are already in milliseconds as required by Flink (converted in deserializer)
+                        return eventArray[0].getTimestamp();
                     }
                     return previousElementTimestamp;
                 });

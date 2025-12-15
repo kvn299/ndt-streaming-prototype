@@ -66,7 +66,23 @@ public abstract class GnmiEvent implements UnifiedNdtEvent, Serializable {
 
     @NotNull
     protected String name; // string
+
+    /**
+     * Event timestamp in milliseconds.
+     * gNMIc provides timestamps in nanoseconds, but the Jackson setter converts them to milliseconds to match Flink's
+     * internal time representation and avoid unit-related bugs when working with timers, watermarks and event-time processing.
+     */
     protected long timestamp; // counter64
+
+    /**
+     * Jackson setter that reads the timestamp field (nanoseconds from gNMIc) and converts to milliseconds for internal storage.
+     */
+    @SuppressWarnings("unused")
+    @JsonProperty("timestamp")
+    public void setTimestampFromNanoseconds(long timestampNs) {
+        this.timestamp = timestampNs / 1_000_000L;
+    }
+
     @NotNull
     protected String source; // string
     @NotNull
