@@ -51,7 +51,7 @@ class PlatformCpuEventTest {
 
         PlatformCpuEvent event = (PlatformCpuEvent) result[0];
         assertEquals("platform_cpu", event.getName());
-        assertEquals(1760630823546917041L, event.getTimestamp());
+        assertEquals(1760630823546L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
         assertEquals("srl3", event.getNodeId());
         assertEquals("A", event.getControlSlot());

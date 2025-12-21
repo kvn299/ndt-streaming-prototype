@@ -51,7 +51,7 @@ class InterfaceIpv4AddressEventTest {
 
         InterfaceIpv4AddressEvent event = (InterfaceIpv4AddressEvent) result[0];
         assertEquals("interface_ipv4_address", event.getName());
-        assertEquals(1760630823453089800L, event.getTimestamp());
+        assertEquals(1760630823453L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
         assertEquals("srl3", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());
@@ -122,7 +122,7 @@ class InterfaceIpv4AddressEventTest {
 
         InterfaceIpv4AddressEvent event1 = (InterfaceIpv4AddressEvent) result[0];
         assertEquals("interface_ipv4_address", event1.getName());
-        assertEquals(1760630823513264400L, event1.getTimestamp());
+        assertEquals(1760630823513L, event1.getTimestamp());
         assertEquals("srl1:57401", event1.getSource());
         assertEquals("srl1", event1.getNodeId());
         assertEquals("ethernet-1/2", event1.getInterfaceName());
@@ -131,7 +131,7 @@ class InterfaceIpv4AddressEventTest {
 
         InterfaceIpv4AddressEvent event2 = (InterfaceIpv4AddressEvent) result[1];
         assertEquals("interface_ipv4_address", event2.getName());
-        assertEquals(1760630823513264400L, event2.getTimestamp());
+        assertEquals(1760630823513L, event2.getTimestamp());
         assertEquals("srl1:57401", event2.getSource());
         assertEquals("srl1", event2.getNodeId());
         assertEquals("ethernet-1/3", event2.getInterfaceName());
@@ -140,7 +140,7 @@ class InterfaceIpv4AddressEventTest {
 
         InterfaceIpv4AddressEvent event3 = (InterfaceIpv4AddressEvent) result[2];
         assertEquals("interface_ipv4_address", event3.getName());
-        assertEquals(1760630823513264400L, event3.getTimestamp());
+        assertEquals(1760630823513L, event3.getTimestamp());
         assertEquals("srl1:57401", event3.getSource());
         assertEquals("srl1", event3.getNodeId());
         assertEquals("mgmt0", event3.getInterfaceName());

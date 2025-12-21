@@ -3,6 +3,7 @@ package com.github.kvn299.functions;
 import com.github.kvn299.model.common.Timestamped;
 import com.github.kvn299.model.domain.Topology;
 import com.github.kvn299.model.events.input.GnmiEvent;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.flink.api.common.state.ListState;
 import org.apache.flink.api.common.state.ListStateDescriptor;
 import org.apache.flink.api.common.typeinfo.TypeHint;
@@ -12,14 +13,11 @@ import org.apache.flink.runtime.state.FunctionSnapshotContext;
 import org.apache.flink.streaming.api.checkpoint.CheckpointedFunction;
 import org.apache.flink.streaming.api.functions.ProcessFunction;
 import org.apache.flink.util.Collector;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Iterator;
 
+@Slf4j
 public class TopologyProcessFunction extends ProcessFunction<GnmiEvent, Timestamped<Topology>> implements CheckpointedFunction {
-
-    private static final Logger LOG = LoggerFactory.getLogger(TopologyProcessFunction.class);
 
     // Local state
     private Timestamped<Topology> topology;
@@ -37,7 +35,7 @@ public class TopologyProcessFunction extends ProcessFunction<GnmiEvent, Timestam
 
         if (context.isRestored()) {
             topology = getTopologyFromState();
-            LOG.info("Restored topology timestampNs={}", topology == null ? "null" : topology.getTimestampNs());
+            log.info("Restored topology timestampNs={}", topology == null ? "null" : topology.getTimestampNs());
         }
     }
 

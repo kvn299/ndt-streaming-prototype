@@ -48,7 +48,7 @@ class SubinterfaceOperStateEventTest {
 
         SubinterfaceOperStateEvent event = (SubinterfaceOperStateEvent) result[0];
         assertEquals("subinterface_oper_state", event.getName());
-        assertEquals(1760630823415405026L, event.getTimestamp());
+        assertEquals(1760630823415L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
         assertEquals("srl3", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());

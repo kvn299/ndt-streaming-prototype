@@ -2,12 +2,16 @@ package com.github.kvn299;
 
 import com.github.kvn299.functions.DeviceTwinProcessFunction;
 import com.github.kvn299.functions.TopologyProcessFunction;
+import com.github.kvn299.functions.TrafficAggregator;
 import com.github.kvn299.model.common.Timestamped;
 import com.github.kvn299.model.domain.Topology;
 import com.github.kvn299.model.events.UnifiedNdtEvent;
 import com.github.kvn299.model.events.input.GnmiEvent;
+import com.github.kvn299.model.events.input.SflowEvent;
+import com.github.kvn299.model.events.internal.MicroFlowEvent;
 import com.github.kvn299.model.events.internal.VirtualHopEvent;
 import com.github.kvn299.serialization.GnmiEventArrayDeserializationSchema;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.functions.FlatMapFunction;
 import org.apache.flink.api.common.state.MapStateDescriptor;
@@ -16,22 +20,20 @@ import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.api.common.typeinfo.Types;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
+import org.apache.flink.formats.json.JsonDeserializationSchema;
 import org.apache.flink.streaming.api.datastream.BroadcastStream;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.KeyedStream;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
+import org.apache.flink.streaming.api.windowing.assigners.TumblingEventTimeWindows;
 import org.apache.flink.util.Collector;
-import org.apache.kafka.clients.consumer.OffsetResetStrategy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 
+@Slf4j
 public class DataStreamJob {
     // TODO: Use rocksDB backend for prod
-
-    private static final Logger LOG = LoggerFactory.getLogger(DataStreamJob.class);
 
     public static void main(String[] args) throws Exception {
         // Sets up the execution environment, which is the main entry point to building Flink applications
@@ -42,7 +44,7 @@ public class DataStreamJob {
                 .setBootstrapServers("kafka:19092")
                 .setTopics("gnmi_telemetry")
                 .setGroupId("flink-gnmi-telemetry-consumer")
-                .setStartingOffsets(OffsetsInitializer.committedOffsets(OffsetResetStrategy.LATEST))
+                .setStartingOffsets(OffsetsInitializer.earliest()) // TODO: CHANGE! .setStartingOffsets(OffsetsInitializer.committedOffsets(OffsetResetStrategy.LATEST))
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
 
@@ -50,7 +52,7 @@ public class DataStreamJob {
                 .setBootstrapServers("kafka:19092")
                 .setTopics("gnmi_state")
                 .setGroupId("flink-gnmi-state-consumer")
-                .setStartingOffsets(OffsetsInitializer.committedOffsets(OffsetResetStrategy.LATEST))
+                .setStartingOffsets(OffsetsInitializer.earliest())
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
 
@@ -58,7 +60,7 @@ public class DataStreamJob {
                 .setBootstrapServers("kafka:19092")
                 .setTopics("gnmi_topology")
                 .setGroupId("flink-gnmi-topology-consumer")
-                .setStartingOffsets(OffsetsInitializer.committedOffsets((OffsetResetStrategy.EARLIEST)))
+                .setStartingOffsets(OffsetsInitializer.earliest())
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
 
@@ -119,6 +121,50 @@ public class DataStreamJob {
             }
         });
 
+        KafkaSource<SflowEvent> kafkaTrafficSource = KafkaSource.<SflowEvent>builder()
+                .setBootstrapServers("kafka:19092")
+                .setTopics("sflow_traffic")
+                .setGroupId("flink-sflow-traffic-consumer")
+                .setStartingOffsets(OffsetsInitializer.earliest())
+                .setValueOnlyDeserializer(new JsonDeserializationSchema<>(SflowEvent.class))
+                .build();
+
+        WatermarkStrategy<SflowEvent> sflowWatermarkStrategy = WatermarkStrategy
+                .<SflowEvent>forBoundedOutOfOrderness(Duration.ofSeconds(5))
+                .withTimestampAssigner((sflowEvent, recordTimestamp) -> sflowEvent.getTimestamp());
+
+        DataStream<SflowEvent> sflowEventStream = env.fromSource(
+                kafkaTrafficSource,
+                sflowWatermarkStrategy,
+                "Kafka sFlow Source"
+        ).map(sflowEvent -> {
+            log.info("Received sFlow event: nodeId={}, flowId={}, etherType={}, timestamp={}",
+                    sflowEvent.getNodeId(), sflowEvent.getFlowId(), sflowEvent.getEtherType(), sflowEvent.getTimestamp());
+            return sflowEvent;
+        }).filter(sflowEvent -> {
+            boolean matches = "IPv4".equals(sflowEvent.getEtherType());
+            if (!matches) {
+                log.debug("Filtered out sFlow event with etherType={}", sflowEvent.getEtherType());
+            }
+            return matches;
+        });
+        
+        DataStream<UnifiedNdtEvent> microFlowEventStream = sflowEventStream
+                .map(sflowEvent -> {
+                    log.info("sFlow event passed filter, entering aggregation: nodeId={}, flowId={}",
+                            sflowEvent.getNodeId(), sflowEvent.getFlowId());
+                    return sflowEvent;
+                })
+                .keyBy(sflowEvent -> sflowEvent.getNodeId() + "|" + sflowEvent.getFlowId())
+                .window(TumblingEventTimeWindows.of(Duration.ofSeconds(10)))
+                .aggregate(new TrafficAggregator.SflowAggregateFunction(), new TrafficAggregator.SflowWindowFunction())
+                .map(microFlowEvent -> {
+                    log.info("MicroFlowEvent created from aggregation: nodeId={}, flowId={}",
+                            microFlowEvent.getNodeId(), ((MicroFlowEvent) microFlowEvent).getFlowId());
+                    return (UnifiedNdtEvent) microFlowEvent;
+                })
+                .returns(TypeInformation.of(new TypeHint<UnifiedNdtEvent>(){}));
+
         final MapStateDescriptor<String, Timestamped<Topology>> topologyStateDescriptor = new MapStateDescriptor<>(
                 "topology-broadcast-state",
                 Types.STRING,
@@ -132,7 +178,6 @@ public class DataStreamJob {
                 .setParallelism(1)
                 .broadcast(topologyStateDescriptor);
 
-
         DataStream<UnifiedNdtEvent> telemetryUnifiedEventStream = telemetryEventStream
                 .map(telemetryEvent -> (UnifiedNdtEvent) telemetryEvent)
                 .returns(TypeInformation.of(new TypeHint<UnifiedNdtEvent>(){}));
@@ -143,7 +188,7 @@ public class DataStreamJob {
 
 
         KeyedStream<UnifiedNdtEvent, String> keyedDeviceStream = stateUnifiedEventStream
-                .union(telemetryUnifiedEventStream)
+                .union(telemetryUnifiedEventStream, microFlowEventStream)
                 .keyBy(UnifiedNdtEvent::getNodeId);
 
         SingleOutputStreamOperator<VirtualHopEvent> virtualHopEventStream = keyedDeviceStream
@@ -151,6 +196,6 @@ public class DataStreamJob {
                 .process(new DeviceTwinProcessFunction());
 
         // Execute program, beginning computation
-        env.execute("Flink Java API Skeleton");
+        env.execute("Network Digital Twin");
     }
 }

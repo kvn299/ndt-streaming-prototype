@@ -51,7 +51,7 @@ class RouteTableNextHopEventTest {
 
         RouteTableNextHopEvent event = (RouteTableNextHopEvent) result[0];
         assertEquals("route_table_next_hop", event.getName());
-        assertEquals(1760630823887927000L, event.getTimestamp());
+        assertEquals(1760630823887L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
         assertEquals("srl3", event.getNodeId());
         assertEquals("default", event.getNetworkInstanceName());

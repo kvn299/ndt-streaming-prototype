@@ -6,10 +6,11 @@ import com.github.kvn299.model.events.UnifiedNdtEvent;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.model.events.input.InterfaceEvent;
 import com.github.kvn299.model.events.input.PlatformEvent;
-import com.github.kvn299.model.events.input.SflowEvent;
 import com.github.kvn299.model.events.input.state.*;
 import com.github.kvn299.model.events.input.telemetry.IcmpStatsEvent;
+import com.github.kvn299.model.events.internal.MicroFlowEvent;
 import com.github.kvn299.model.events.internal.VirtualHopEvent;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.flink.api.common.functions.OpenContext;
 import org.apache.flink.api.common.state.MapState;
 import org.apache.flink.api.common.state.MapStateDescriptor;
@@ -20,8 +21,6 @@ import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.api.common.typeinfo.Types;
 import org.apache.flink.streaming.api.functions.co.KeyedBroadcastProcessFunction;
 import org.apache.flink.util.Collector;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Central processing unit for all events related to a specific network device.
@@ -40,9 +39,8 @@ import org.slf4j.LoggerFactory;
  * Even if that map is manually checkpoint: During rescaling or recovery, Flink would have no way to redistribute the per-key data correctly across subtasks.
  * Flink's makes sure that keyed state is isolated per-key, scales with respect to the partitioning and is efficiently redistributed.
  */
+@Slf4j
 public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<String, UnifiedNdtEvent, Timestamped<Topology>, VirtualHopEvent> {
-    private static final Logger LOG = LoggerFactory.getLogger(DeviceTwinProcessFunction.class);
-
     // TODO: SIND WATERMARKS EIN PROBLEM WEGEN TIMESTAMPS BEI VHE?
 
     private static final String TOPOLOGY_KEY = "topology";
@@ -120,11 +118,18 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
         Timestamped<Topology> topology = ctx.getBroadcastState(topologyStateDescriptor).get(TOPOLOGY_KEY);
 
         if (unifiedNdtEvent instanceof GnmiEvent gnmiEvent) {
-            LOG.debug("Processing GnmiEvent: type={}, nodeId={}, timestamp={}", gnmiEvent.getName(),
+            log.debug("Processing GnmiEvent: type={}, nodeId={}, timestamp={}", gnmiEvent.getName(),
                     gnmiEvent.getNodeId(), gnmiEvent.getTimestamp());
             processEvent(gnmiEvent);
-        } else if (unifiedNdtEvent instanceof SflowEvent sflowEvent) {
+        } else if (unifiedNdtEvent instanceof MicroFlowEvent microFlowEvent) {
+            log.debug("Processing MicroFlowEvent: flowId={}, nodeId={}, bytes={}",
+                    microFlowEvent.getFlowId(), microFlowEvent.getNodeId(), microFlowEvent.getEstimatedBytes());
 
+            // TODO: Implement MicroFlowEvent processing
+            // 1. Update FlowContext in state
+            // 2. Perform FIB lookup (don't implement now, is part of validation)
+            // 3. Generate VHE (only possible if topology and necessary fields exist, else don't generate VHE/drop)
+            // 4. Start/reset validation timer (ABER: sollte vlt. als erstes und was wenn erst MicroFlow und dann VHE kommt? Dann darf ja kein Timer gestartet werden)
         }
 
         // TODO: Add handling for other event types

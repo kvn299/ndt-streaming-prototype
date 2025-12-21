@@ -59,7 +59,7 @@ class SubinterfaceStatsEventTest {
 
         SubinterfaceStatsEvent event = (SubinterfaceStatsEvent) result[0];
         assertEquals("subinterface_stats", event.getName());
-        assertEquals(1760630823614081748L, event.getTimestamp());
+        assertEquals(1760630823614L, event.getTimestamp());
         assertEquals("srl1:57401", event.getSource());
         assertEquals("srl1", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());

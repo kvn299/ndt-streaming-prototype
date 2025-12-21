@@ -49,7 +49,7 @@ class PlatformMemoryEventTest {
 
         PlatformMemoryEvent event = (PlatformMemoryEvent) result[0];
         assertEquals("platform_memory", event.getName());
-        assertEquals(1760630843475434129L, event.getTimestamp());
+        assertEquals(1760630843475L, event.getTimestamp());
         assertEquals("srl2:57401", event.getSource());
         assertEquals("srl2", event.getNodeId());
         assertEquals("A", event.getControlSlot());

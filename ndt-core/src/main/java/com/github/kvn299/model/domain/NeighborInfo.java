@@ -37,7 +37,7 @@ public class NeighborInfo implements Serializable {
             throw new IllegalStateException("Fixed values already set. This method may not be called again.");
         }
         if ((neighborId != null || interfaceName != null) && event.getCapabilityName() == null) {
-            throw new IllegalStateException("neighborId/interfaceName already set, and no capabilityName in event.");
+            throw new IllegalStateException("neighborId/interfaceName already set and no capabilityName in event.");
         }
         neighborId = event.getNeighborId();
         interfaceName = event.getInterfaceName();

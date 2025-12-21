@@ -51,7 +51,7 @@ class AftIpv4EntryEventTest {
 
         AftIpv4EntryEvent event = (AftIpv4EntryEvent) result[0];
         assertEquals("aft_ipv4_entry", event.getName());
-        assertEquals(1760630823630174700L, event.getTimestamp());
+        assertEquals(1760630823630L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
         assertEquals("srl3", event.getNodeId());
         assertEquals("default", event.getNetworkInstanceName());
@@ -123,7 +123,7 @@ class AftIpv4EntryEventTest {
 
         AftIpv4EntryEvent event1 = (AftIpv4EntryEvent) result[0];
         assertEquals("aft_ipv4_entry", event1.getName());
-        assertEquals(1760630823630174700L, event1.getTimestamp());
+        assertEquals(1760630823630L, event1.getTimestamp());
         assertEquals("srl3:57401", event1.getSource());
         assertEquals("srl3", event1.getNodeId());
         assertEquals("default", event1.getNetworkInstanceName());
@@ -134,7 +134,7 @@ class AftIpv4EntryEventTest {
 
         AftIpv4EntryEvent event2 = (AftIpv4EntryEvent) result[1];
         assertEquals("aft_ipv4_entry", event2.getName());
-        assertEquals(1760630823630174800L, event2.getTimestamp());
+        assertEquals(1760630823630L, event2.getTimestamp());
         assertEquals("srl1:57401", event2.getSource());
         assertEquals("srl1", event2.getNodeId());
         assertEquals("default", event2.getNetworkInstanceName());
@@ -145,7 +145,7 @@ class AftIpv4EntryEventTest {
 
         AftIpv4EntryEvent event3 = (AftIpv4EntryEvent) result[2];
         assertEquals("aft_ipv4_entry", event3.getName());
-        assertEquals(1760630823630174900L, event3.getTimestamp());
+        assertEquals(1760630823630L, event3.getTimestamp());
         assertEquals("srl2:57401", event3.getSource());
         assertEquals("srl2", event3.getNodeId());
         assertEquals("default", event3.getNetworkInstanceName());

@@ -23,7 +23,7 @@ public enum LldpSystemCapability {
     // DOCSIS cable device
     DOCSIS_CABLE_DEVICE,
 
-    // Station only capability, for devices that implement only an end station capability, and for which none of the other capabilities apply
+    // Station only capability, for devices that implement only an end station capability and for which none of the other capabilities apply
     STATION_ONLY,
 
     // C-VLAN component of a VLAN Bridge

@@ -47,7 +47,7 @@ class SystemNameEventTest {
 
         SystemNameEvent event = (SystemNameEvent) result[0];
         assertEquals("system_name", event.getName());
-        assertEquals(1760630823759449300L, event.getTimestamp());
+        assertEquals(1760630823759L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
         assertEquals("srl3", event.getNodeId());
         assertEquals("srl3", event.getHostName());
@@ -93,7 +93,7 @@ class SystemNameEventTest {
 
         SystemNameEvent event1 = (SystemNameEvent) result[0];
         assertEquals("system_name", event1.getName());
-        assertEquals(1760630823759449300L, event1.getTimestamp());
+        assertEquals(1760630823759L, event1.getTimestamp());
         assertEquals("srl1:57401", event1.getSource());
         assertEquals("srl1", event1.getNodeId());
         assertEquals("srl1", event1.getHostName());
@@ -101,7 +101,7 @@ class SystemNameEventTest {
 
         SystemNameEvent event2 = (SystemNameEvent) result[1];
         assertEquals("system_name", event2.getName());
-        assertEquals(1760630823759449400L, event2.getTimestamp());
+        assertEquals(1760630823759L, event2.getTimestamp());
         assertEquals("srl2:57401", event2.getSource());
         assertEquals("srl2", event2.getNodeId());
         assertEquals("srl2", event2.getHostName());

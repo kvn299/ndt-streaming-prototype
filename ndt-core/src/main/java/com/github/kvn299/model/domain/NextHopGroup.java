@@ -6,19 +6,18 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
 
+@Slf4j
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class NextHopGroup implements Serializable {
-    private static final Logger LOG = LoggerFactory.getLogger(NextHopGroup.class);
     // networkInstanceName omitted because it's always "default" in this project
     private long nextHopGroupIndex;
 
@@ -41,11 +40,11 @@ public class NextHopGroup implements Serializable {
     /**
      * Apply a RouteTableNextHopGroupEvent to update this next-hop group.
      * The next-hop list is treated as a snapshot: all members from the same notification
-     * are collected, and the list is replaced only when a new notification arrives.
+     * are collected and the list is replaced only when a new notification arrives.
      * This handles the fact that gNMI doesn't send explicit deletes for individual members.
      */
     public void apply(RouteTableNextHopGroupEvent event) {
         // TODO: implement
-        LOG.warn("RouteTableNextHopGroupEvent handling not implemented yet for nextHopGroupIndex={}). Event will be ignored.", event.getNextHopGroupIndex());
+        log.warn("RouteTableNextHopGroupEvent handling not implemented yet for nextHopGroupIndex={}). Event will be ignored.", event.getNextHopGroupIndex());
     }
 }

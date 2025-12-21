@@ -46,7 +46,7 @@ class InterfaceIfIndexEventTest {
 
         InterfaceIfIndexEvent event = (InterfaceIfIndexEvent) result[0];
         assertEquals("interface_ifindex", event.getName());
-        assertEquals(1760630823670083000L, event.getTimestamp());
+        assertEquals(1760630823670L, event.getTimestamp());
         assertEquals("srl1:57401", event.getSource());
         assertEquals("srl1", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());

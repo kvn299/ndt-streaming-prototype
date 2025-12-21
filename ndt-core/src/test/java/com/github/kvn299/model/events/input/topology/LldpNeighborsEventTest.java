@@ -56,7 +56,7 @@ class LldpNeighborsEventTest {
 
         LldpNeighborsEvent event = (LldpNeighborsEvent) result[0];
         assertEquals("lldp_neighbors", event.getName());
-        assertEquals(1760630823420216356L, event.getTimestamp());
+        assertEquals(1760630823420L, event.getTimestamp());
         assertEquals("srl1:57401", event.getSource());
         assertEquals("srl1", event.getNodeId());
         assertEquals("ethernet-1/1", event.getInterfaceName());

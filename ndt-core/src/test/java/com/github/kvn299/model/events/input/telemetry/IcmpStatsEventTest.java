@@ -50,7 +50,7 @@ class IcmpStatsEventTest {
 
         IcmpStatsEvent event = (IcmpStatsEvent) result[0];
         assertEquals("icmp_stats", event.getName());
-        assertEquals(1760630823506355788L, event.getTimestamp());
+        assertEquals(1760630823506L, event.getTimestamp());
         assertEquals("srl3:57401", event.getSource());
         assertEquals("srl3", event.getNodeId());
         assertEquals("default", event.getNetworkInstanceName());
