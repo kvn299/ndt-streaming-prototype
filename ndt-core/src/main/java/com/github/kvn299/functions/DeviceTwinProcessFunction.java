@@ -12,15 +12,14 @@ import com.github.kvn299.model.events.internal.MicroFlowEvent;
 import com.github.kvn299.model.events.internal.VirtualHopEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.flink.api.common.functions.OpenContext;
-import org.apache.flink.api.common.state.MapState;
-import org.apache.flink.api.common.state.MapStateDescriptor;
-import org.apache.flink.api.common.state.ValueState;
-import org.apache.flink.api.common.state.ValueStateDescriptor;
+import org.apache.flink.api.common.state.*;
 import org.apache.flink.api.common.typeinfo.TypeHint;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.api.common.typeinfo.Types;
 import org.apache.flink.streaming.api.functions.co.KeyedBroadcastProcessFunction;
 import org.apache.flink.util.Collector;
+
+import java.time.Duration;
 
 /**
  * Central processing unit for all events related to a specific network device.
@@ -48,8 +47,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
     private final MapStateDescriptor<String, Timestamped<Topology>> topologyStateDescriptor = new MapStateDescriptor<>(
             "topology-broadcast-state",
             Types.STRING,
-            TypeInformation.of(new TypeHint<Timestamped<Topology>>() {
-            })
+            TypeInformation.of(new TypeHint<Timestamped<Topology>>() {})
     );
 
     // Route Table:
@@ -86,6 +84,10 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
     // type -> IcmpStats
     private transient MapState<String, IcmpStats> icmpTypeToIcmpStats;
 
+    // Flow tracking (per flowId):
+    // flowId -> FlowContext
+    private transient MapState<String, FlowContext> activeFlows;
+
     @Override
     public void open(OpenContext openContext) throws Exception {
         super.open(openContext);
@@ -95,6 +97,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
         initSystemIdentityState();
         initPlatformMetricsState();
         initIcmpStatsState();
+        initActiveFlowsState();
     }
 
 
@@ -104,6 +107,8 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
             KeyedBroadcastProcessFunction<String, UnifiedNdtEvent, Timestamped<Topology>, VirtualHopEvent>.Context ctx,
             Collector<VirtualHopEvent> out
     ) throws Exception {
+        log.debug("processBroadcastElement - Topology update: timestamp={}", topology.getTimestampNs());
+        
         // Store topology update in broadcast state
         // Using a single key map since there's only one global topology but broadcast state is map-based
         ctx.getBroadcastState(topologyStateDescriptor).put(TOPOLOGY_KEY, topology);
@@ -115,24 +120,18 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
             KeyedBroadcastProcessFunction<String, UnifiedNdtEvent, Timestamped<Topology>, VirtualHopEvent>.ReadOnlyContext ctx,
             Collector<VirtualHopEvent> out
     ) throws Exception {
+        log.debug("processElement - Event type: {}, nodeId: {}, timestamp: {}",
+                unifiedNdtEvent.getClass().getSimpleName(), unifiedNdtEvent.getNodeId(), unifiedNdtEvent.getTimestamp());
+        
         Timestamped<Topology> topology = ctx.getBroadcastState(topologyStateDescriptor).get(TOPOLOGY_KEY);
 
         if (unifiedNdtEvent instanceof GnmiEvent gnmiEvent) {
-            log.debug("Processing GnmiEvent: type={}, nodeId={}, timestamp={}", gnmiEvent.getName(),
-                    gnmiEvent.getNodeId(), gnmiEvent.getTimestamp());
             processEvent(gnmiEvent);
         } else if (unifiedNdtEvent instanceof MicroFlowEvent microFlowEvent) {
-            log.debug("Processing MicroFlowEvent: flowId={}, nodeId={}, bytes={}",
-                    microFlowEvent.getFlowId(), microFlowEvent.getNodeId(), microFlowEvent.getEstimatedBytes());
-
-            // TODO: Implement MicroFlowEvent processing
-            // 1. Update FlowContext in state
-            // 2. Perform FIB lookup (don't implement now, is part of validation)
-            // 3. Generate VHE (only possible if topology and necessary fields exist, else don't generate VHE/drop)
-            // 4. Start/reset validation timer (ABER: sollte vlt. als erstes und was wenn erst MicroFlow und dann VHE kommt? Dann darf ja kein Timer gestartet werden)
+            processMicroFlowEvent(microFlowEvent, topology, ctx, out);
+        } else if (unifiedNdtEvent instanceof VirtualHopEvent virtualHopEvent) {
+            // TODO: Add handling for VHE
         }
-
-        // TODO: Add handling for other event types
     }
 
     private void processEvent(GnmiEvent gnmiEvent) throws Exception {
@@ -312,5 +311,187 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
                 TypeInformation.of(IcmpStats.class)
         );
         icmpTypeToIcmpStats = getRuntimeContext().getMapState(icmpStatsDescriptor);
+    }
+
+    private void initActiveFlowsState() {
+        MapStateDescriptor<String, FlowContext> activeFlowsDescriptor = new MapStateDescriptor<>(
+                "flow-id-to-flow-context",
+                Types.STRING,
+                TypeInformation.of(FlowContext.class)
+        );
+
+        /*
+         * State Cleanup Strategy: TTL (Time-To-Live)
+         *
+         * Problem:
+         *   sFlow/UDP traffic does not have explicit "End of Flow" signal (like TCP FIN).
+         *   Without cleanup, the state would grow indefinitely -> Memory leak
+         * Solution:
+         *   Use Flink's State TTL to automatically remove inactive flows to prevent memory leaks.
+         * Reasoning:
+         *   Due ot the sampling nature of sFlow, a flow might not generate a sample for several windows (gaps).
+         *   A lenient duration (e.g. 2 minutes) prevents the state from discarding and re-creating flowContexts.
+         *   Also, a premature expiration would cause a continuing flow to be misinterpreted as a new flow. This
+         *   would lead to inaccurate correlations as part of the Traffic Composition Report -> the flow's contribution
+         *   to the current gNMI telemetry window would be underestimated.
+         * Why not use event time timers?:
+         *   Ideally, event time would be used to handle out-of-order or historical data. However, Flink's native
+         *   State TTL operates on processing time, not event time. Implementing cleanup via event time would require
+         *   registering a manual timer object for every single active Flow ID.
+         *   For high-traffic networks with millions of flows, this would cause a massive CPU and memory overhead.
+         * Downside (scenario system lag/backpressure):
+         *   Although the upstream TrafficAggregator drops late raw packets via watermarks, a valid MicroFlowEvent
+         *   might arrive with significant delay due to system backpressure.
+         *   If this delay exceeds the TTL duration (2 minutes):
+         *     1. The previous FlowContext expires and is cleared.
+         *     2. The delayed event triggers the creation of a new context ("zombie flow").
+         *     3. Result: Traffic volume from the past is incorrectly attributed to the current reporting interval in
+         *                the traffic composition report.
+         * Decision:
+         *   Since the NDT focuses on near real-time monitoring, the gap between processing time and event time should
+         *   usually be small, making this trade-off acceptable. Performance is prioritized over handling these edge cases.
+         *   We basically accept that extremely delayed events/packets appear as flow-fragments in the reporting fitting the theme of this NDT's
+         *   approximation/abstraction/eventual consistency.
+         * Idea:
+         *   Maybe something like this is possible:
+         *   long currentWatermark = ctx.timerService().currentWatermark();
+         *   if (event.getTimestamp() < currentWatermark - TOLERANCE) {
+         *       // Event is way too old -> ignore!
+         *       return;
+         *   }
+         */
+        StateTtlConfig ttlConfig = StateTtlConfig
+                .newBuilder(Duration.ofMinutes(2))
+                .setUpdateType(StateTtlConfig.UpdateType.OnCreateAndWrite)
+                .setStateVisibility(StateTtlConfig.StateVisibility.NeverReturnExpired)
+                .build();
+
+        activeFlowsDescriptor.enableTimeToLive(ttlConfig);
+        activeFlows = getRuntimeContext().getMapState(activeFlowsDescriptor);
+    }
+
+    private void processMicroFlowEvent(
+            MicroFlowEvent microFlowEvent,
+            Timestamped<Topology> topology,
+            KeyedBroadcastProcessFunction<String, UnifiedNdtEvent, Timestamped<Topology>, VirtualHopEvent>.ReadOnlyContext ctx,
+            Collector<VirtualHopEvent> out
+    ) throws Exception {
+        String flowId = microFlowEvent.getFlowId();
+        
+        // 1. State Update (Aggregation for traffic composition report)
+        FlowContext flowContext = activeFlows.get(flowId);
+        if (flowContext == null) {
+            flowContext = new FlowContext();
+            flowContext.setFlowId(flowId);
+            flowContext.setFirstSeenTimestamp(microFlowEvent.getWindowStart());
+        }
+        
+        flowContext.setTotalBytes(flowContext.getTotalBytes() + microFlowEvent.getEstimatedBytes());
+        flowContext.setTotalPackets(flowContext.getTotalPackets() + microFlowEvent.getEstimatedPackets());
+        flowContext.setLastSeenTimestamp(microFlowEvent.getWindowEnd());
+        
+        activeFlows.put(flowId, flowContext);
+        
+        // 2. Timer Handling (Validation)
+        /*
+         * Design decision: Single timer per flow at a time (no parallel timers triggered by multiple VHE)
+         * Reasoning:
+         * 1. Efficiency:
+         *    High-traffic flows generate a continuous stream of MicroFlowEvents. Registering and managing a timer for
+         *    each event would create significant overhead in Flink's internal timer service.
+         * 2. Handling sampling gaps:
+         *    Even though raw sFlow samples are aggregated into MicroFlows by the TrafficAggregator, empty windows can
+         *    occur due to the probabilistic nature of sFlow. Checking for strict continuity of every expected MicroFlow
+         *    would lead to false positives.
+         * 3. Detection capability:
+         *    The validation checks for general path continuity. If at least one MicroFlow arrives before the timer expires,
+         *    the path is considered functional. A timeout indicates persistent issues such as link failures, silent drops,
+         *    or a failure of the sFlow agent on the device or the link used for this communication (reporting gaps).
+         *    However, every newly arrived VHE creates a new timer, if no timer is running. This poses as a kind of heartbeat,
+         *    that continuously poses/renews an expectation of traffic.
+         * 4. Ambiguity of 1:1 mapping when using multiple parallel timers per flow:
+         *    It's logically difficult to determine which specific MicroFlowEvent "answers" which specific VirtualHopEvent.
+         *    Since sFlow is probabilistic and packets are aggregated into windows in this system, incoming MicroFlows don't
+         *    carry a transaction ID or something similar that links them to a specific event of the predecessor. Attempting to
+         *    match them would lead to sync. errors and false alarms when sampling gaps occur. A single "flow active" state is
+         *    the only robust representation.
+         */
+        if (flowContext.getValidationTimerTimestamp() > 0) {
+            ctx.timerService().deleteEventTimeTimer(flowContext.getValidationTimerTimestamp());
+            flowContext.setValidationTimerTimestamp(0);
+            activeFlows.put(flowId, flowContext);
+        }
+        
+        // 3. Determine Real Next-Hop (only possible if the mapping of ifIndex to the neighbor's nodeId is possible/present)
+        long egressIfIndex = microFlowEvent.getEgressIfIndex();
+        
+        // Mapping 1: ifIndex -> Interface Name (O(1) lookup via dedicated state)
+        Timestamped<String> egressInterfaceNameTimestamped = ifIndexToName.get(egressIfIndex);
+        if (egressInterfaceNameTimestamped == null || egressInterfaceNameTimestamped.getValue() == null) {
+            log.warn("Mapping for egressIfIndex {} missing - dropping MicroFlowEvent for flowId={}",
+                    egressIfIndex, flowId);
+            return;
+        }
+        
+        String egressInterfaceName = egressInterfaceNameTimestamped.getValue();
+        
+        // Mapping 2: Interface Name -> Neighbor (via Topology)
+        if (topology == null || topology.getValue() == null) {
+            log.warn("Topology not available - dropping MicroFlowEvent for flowId={}", flowId);
+            return;
+        }
+        
+        String currentNodeId = microFlowEvent.getNodeId();
+        RouterInfo routerInfo = topology.getValue().getRouterInfoMap().get(currentNodeId);
+        if (routerInfo == null) {
+            log.warn("RouterInfo not found for nodeId={} - dropping MicroFlowEvent for flowId={}",
+                    currentNodeId, flowId);
+            return;
+        }
+        
+        InterfaceInfo interfaceInfo = routerInfo.getInterfaceInfoMap().get(egressInterfaceName);
+        if (interfaceInfo == null) {
+            log.warn("InterfaceInfo not found for interface={} on nodeId={} - dropping MicroFlowEvent for flowId={}",
+                    egressInterfaceName, currentNodeId, flowId);
+            return;
+        }
+        
+        // Get the first neighbor (assuming single neighbor per interface in point-to-point links in this prototype setup)
+        if (interfaceInfo.getNeighborInfoMap().isEmpty()) {
+            log.warn("No neighbor found for interface={} on nodeId={} - maybe edge port, dropping MicroFlowEvent for flowId={}",
+                    egressInterfaceName, currentNodeId, flowId);
+            return;
+        }
+        
+        // Get the first (and in this setup only) neighbor
+        // In this setup the systemName is the same as the nodeId
+        NeighborInfo neighbor = interfaceInfo.getNeighborInfoMap().values().iterator().next();
+        String targetNodeId = neighbor.getSystemName();
+        if (targetNodeId == null || targetNodeId.isBlank()) {
+            log.warn("No nodeId (targetNodeId/systemName) found for neighbor with neighbor/chassis-id={} on interface={} on nodeId={} - maybe edge port, dropping MicroFlowEvent for flowId={}",
+                    neighbor.getNeighborId(), egressInterfaceName, currentNodeId, flowId);
+            return;
+        }
+        
+        // 4. Send VHE
+        VirtualHopEvent vhe = VirtualHopEvent.builder()
+                .sourceNodeId(currentNodeId)
+                .targetNodeId(targetNodeId)
+                .flowId(flowId)
+                .srcIp(microFlowEvent.getSrcIp())
+                .dstIp(microFlowEvent.getDstIp())
+                .srcPort(microFlowEvent.getSrcPort())
+                .dstPort(microFlowEvent.getDstPort())
+                .protocol(microFlowEvent.getProtocol())
+                .timestamp(microFlowEvent.getWindowEnd())
+                .estimatedBytes(microFlowEvent.getEstimatedBytes())
+                .estimatedPackets(microFlowEvent.getEstimatedPackets())
+                .egressInterface(egressInterfaceName)
+                .build();
+        
+        log.debug("Forwarding VHE: flowId={}, source={}, target={}, bytes={}",
+                flowId, currentNodeId, targetNodeId, vhe.getEstimatedBytes());
+        
+        out.collect(vhe);
     }
 }

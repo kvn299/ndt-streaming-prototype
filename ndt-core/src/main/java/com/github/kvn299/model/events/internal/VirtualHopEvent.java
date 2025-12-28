@@ -2,10 +2,7 @@ package com.github.kvn299.model.events.internal;
 
 import com.github.kvn299.model.events.EventType;
 import com.github.kvn299.model.events.UnifiedNdtEvent;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.io.Serializable;
 
@@ -20,21 +17,58 @@ import java.io.Serializable;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class VirtualHopEvent implements UnifiedNdtEvent, Serializable {
 
-    // TODO: IMPLEMENT
+    /**
+     * The source device (router) that observed and forwarded this traffic.
+     */
+    private String sourceNodeId;
 
     /**
-     * The node that generated this virtual hop event.
-     * This is the virtual router that made the forwarding decision.
+     * The target device (next-hop router) that should receive this event.
+     * This is used by Flink's keyBy to route the event to the correct virtual router instance.
      */
-    private String nodeId;
+    private String targetNodeId;
 
+    /**
+     * Unique identifier for the flow (5-tuple).
+     */
+    private String flowId;
+
+    // 5-Tuple for flow identification
+    private String srcIp;
+    private String dstIp;
+    private int srcPort;
+    private int dstPort;
+    private String protocol;
+
+    /**
+     * Timestamp of the event (from MicroFlowEvent).
+     */
     private long timestamp;
 
+    /**
+     * Estimated bytes for this hop (from MicroFlowEvent).
+     */
+    private long estimatedBytes;
+
+    /**
+     * Estimated packets for this hop (from MicroFlowEvent).
+     */
+    private long estimatedPackets;
+
+    /**
+     * The interface name on the source device through which this traffic egressed (from MicroFlowEvent).
+     */
+    private String egressInterface;
+
+    /**
+     * Since the VirtualHopEvent will be keyed by the nodeId, getNodeId has to return the ID of the target device.
+     */
     @Override
     public String getNodeId() {
-        return nodeId;
+        return targetNodeId;
     }
 
     @Override

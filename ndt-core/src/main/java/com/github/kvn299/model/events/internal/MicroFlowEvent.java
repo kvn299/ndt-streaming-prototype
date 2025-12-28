@@ -128,13 +128,13 @@ public class MicroFlowEvent implements UnifiedNdtEvent, Serializable {
     /**
      * Interface index of the ingress interface (from the last sample in the window).
      */
-    private int ingressIfIndex;
+    private long ingressIfIndex;
 
     /**
      * Interface index of the egress interface as reported by the router (from the last sample in the window).
      * Used for validation by comparing against the expected egress interface from the FIB lookup.
      */
-    private int egressIfIndex;
+    private long egressIfIndex;
 
     // Time
 
@@ -156,6 +156,8 @@ public class MicroFlowEvent implements UnifiedNdtEvent, Serializable {
     /**
      * Returns the window end time as the event timestamp.
      * For aggregated events, the end of the window represents when the aggregation completed.
+     * This is better, because you can't just rely on the last sample in a window having the highest/latest timestamp.
+     * The window, however, is always increasing. Also, the data can be plotted more easily in the UI.
      */
     @Override
     public long getTimestamp() {

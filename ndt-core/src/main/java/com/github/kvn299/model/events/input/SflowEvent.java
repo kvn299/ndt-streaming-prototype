@@ -114,14 +114,14 @@ public class SflowEvent implements Serializable {
      * The mapping to interface name (e.g., "ethernet-1/1") happens later in the {@link DeviceTwinProcessFunction} using gNMI state (ifIndex lookup).
      */
     @JsonProperty("in_if")
-    private int ingressIfIndex;
+    private long ingressIfIndex;
 
     /**
      * Interface index of the egress interface.
      * Used for path validation against FIB lookup results.
      */
     @JsonProperty("out_if")
-    private int egressIfIndex;
+    private long egressIfIndex;
 
     // Layer 2
 
@@ -143,7 +143,6 @@ public class SflowEvent implements Serializable {
 
     /**
      * Ethernet type as string (e.g., IPv4, IPv6, ARP).
-     * GoFlow2 converts the EtherType number to a readable string.
      */
     @JsonProperty("etype")
     private String etherType;

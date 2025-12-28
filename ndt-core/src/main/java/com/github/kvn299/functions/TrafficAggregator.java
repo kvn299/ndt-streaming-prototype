@@ -23,8 +23,8 @@ public class TrafficAggregator {
         private long sumBytes;
         private long count;
         private int lastSamplingRate;
-        private int lastIngressIfIndex;
-        private int lastEgressIfIndex;
+        private long lastIngressIfIndex;
+        private long lastEgressIfIndex;
         private String lastSrcMac;
         private String lastDstMac;
         private String lastProtocol;
