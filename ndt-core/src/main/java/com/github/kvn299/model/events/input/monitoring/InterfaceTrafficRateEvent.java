@@ -1,7 +1,7 @@
-package com.github.kvn299.model.events.input.telemetry;
+package com.github.kvn299.model.events.input.monitoring;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
-import com.github.kvn299.model.events.input.PlatformEvent;
+import com.github.kvn299.model.events.input.InterfaceEvent;
 import com.github.kvn299.util.DeserializationUtil;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,22 +15,22 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class PlatformMemoryEvent extends GnmiEvent implements PlatformEvent {
+public class InterfaceTrafficRateEvent extends GnmiEvent implements InterfaceEvent {
     // Tags, should never be null
     @NotNull
-    private String controlSlot; // string
+    private String interfaceName;
 
     // Values, may be null
+    // Note: gNMI uses uint64 for these counters, but Java has no unsigned 64-bit type,
+    // is safe in practice in this case.
     @Nullable
-    private Long utilization; // uint64 (percentage)
+    private Long inBps; // uint64: Ingress bandwidth utilization of the port in bits per second
     @Nullable
-    private Long free; // uint64 (bytes)
-    @Nullable
-    private Long physical; // uint64 (bytes, total physical memory) 
+    private Long outBps; // uint64: Egress bandwidth utilization of the port in bits per second
 
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
-        this.controlSlot = (String) tags.get("control_slot");
+        this.interfaceName = (String) tags.get("interface_name");
     }
 
     @Override
@@ -39,8 +39,7 @@ public class PlatformMemoryEvent extends GnmiEvent implements PlatformEvent {
         if (values == null) {
             return;
         }
-        this.utilization = DeserializationUtil.getLongValue(values, "utilization");
-        this.free = DeserializationUtil.getLongValue(values, "free");
-        this.physical = DeserializationUtil.getLongValue(values, "physical");
+        this.inBps = DeserializationUtil.getLongValue(values, "in-bps");
+        this.outBps = DeserializationUtil.getLongValue(values, "out-bps");
     }
 }

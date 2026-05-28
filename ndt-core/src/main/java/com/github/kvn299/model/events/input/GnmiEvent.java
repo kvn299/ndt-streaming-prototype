@@ -2,8 +2,8 @@ package com.github.kvn299.model.events.input;
 
 import com.github.kvn299.model.events.EventType;
 import com.github.kvn299.model.events.UnifiedNdtEvent;
+import com.github.kvn299.model.events.input.monitoring.*;
 import com.github.kvn299.model.events.input.state.*;
-import com.github.kvn299.model.events.input.telemetry.*;
 import com.github.kvn299.model.events.input.topology.InterfaceOperStateEvent;
 import com.github.kvn299.model.events.input.topology.LldpNeighborsEvent;
 import com.github.kvn299.model.events.input.topology.SubinterfaceOperStateEvent;
@@ -31,7 +31,7 @@ import java.util.Map;
         visible = true
 )
 @JsonSubTypes({
-        // Telemetry events
+        // Monitoring events
         @JsonSubTypes.Type(value = InterfaceTrafficRateEvent.class, name = "interface_traffic_rate"),
         @JsonSubTypes.Type(value = SubinterfaceStatsEvent.class, name = "subinterface_stats"),
         @JsonSubTypes.Type(value = IcmpStatsEvent.class, name = "icmp_stats"),

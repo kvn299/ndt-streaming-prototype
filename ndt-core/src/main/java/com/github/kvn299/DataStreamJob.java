@@ -40,10 +40,10 @@ public class DataStreamJob {
         env.setParallelism(2);
         env.enableCheckpointing(10000);
 
-        KafkaSource<GnmiEvent[]> kafkaTelemetrySource = KafkaSource.<GnmiEvent[]>builder()
+        KafkaSource<GnmiEvent[]> kafkaMonitoringSource = KafkaSource.<GnmiEvent[]>builder()
                 .setBootstrapServers("kafka:19092")
-                .setTopics("gnmi_telemetry")
-                .setGroupId("flink-gnmi-telemetry-consumer")
+                .setTopics("gnmi_monitoring")
+                .setGroupId("flink-gnmi-monitoring-consumer")
                 .setStartingOffsets(OffsetsInitializer.latest())
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
@@ -75,10 +75,10 @@ public class DataStreamJob {
                     return previousElementTimestamp;
                 });
 
-        DataStream<GnmiEvent[]> telemetryEventArrays = env.fromSource(
-                kafkaTelemetrySource,
+        DataStream<GnmiEvent[]> monitoringEventArrays = env.fromSource(
+                kafkaMonitoringSource,
                 watermarkStrategy,
-                "Kafka Telemetry Source"
+                "Kafka Monitoring Source"
         );
 
         DataStream<GnmiEvent[]> stateEventArrays = env.fromSource(
@@ -94,7 +94,7 @@ public class DataStreamJob {
         ).setParallelism(1);
 
         // Flatten the arrays of events into individual events
-        DataStream<GnmiEvent> telemetryEventStream = telemetryEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
+        DataStream<GnmiEvent> monitoringEventStream = monitoringEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
             @Override
             public void flatMap(GnmiEvent[] eventArray, Collector<GnmiEvent> out) {
                 for (GnmiEvent event : eventArray) {
@@ -178,8 +178,8 @@ public class DataStreamJob {
                 .setParallelism(1)
                 .broadcast(topologyStateDescriptor);
 
-        DataStream<UnifiedNdtEvent> telemetryUnifiedEventStream = telemetryEventStream
-                .map(telemetryEvent -> (UnifiedNdtEvent) telemetryEvent)
+        DataStream<UnifiedNdtEvent> monitoringUnifiedEventStream = monitoringEventStream
+                .map(monitoringEvent -> (UnifiedNdtEvent) monitoringEvent)
                 .returns(TypeInformation.of(new TypeHint<UnifiedNdtEvent>(){}));
 
         DataStream<UnifiedNdtEvent> stateUnifiedEventStream = stateEventStream
@@ -188,7 +188,7 @@ public class DataStreamJob {
 
 
         KeyedStream<UnifiedNdtEvent, String> keyedDeviceStream = stateUnifiedEventStream
-                .union(telemetryUnifiedEventStream, microFlowEventStream)
+                .union(monitoringUnifiedEventStream, microFlowEventStream)
                 .keyBy(UnifiedNdtEvent::getNodeId);
 
         SingleOutputStreamOperator<VirtualHopEvent> virtualHopEventStream = keyedDeviceStream

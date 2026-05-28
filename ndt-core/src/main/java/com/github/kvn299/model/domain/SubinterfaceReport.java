@@ -3,9 +3,9 @@ package com.github.kvn299.model.domain;
 import com.github.kvn299.model.common.Timestamped;
 import com.github.kvn299.model.common.enums.AdminState;
 import com.github.kvn299.model.events.input.SubinterfaceEvent;
+import com.github.kvn299.model.events.input.monitoring.SubinterfaceStatsEvent;
 import com.github.kvn299.model.events.input.state.InterfaceIpv4AddressEvent;
 import com.github.kvn299.model.events.input.state.SubinterfaceAdminStateEvent;
-import com.github.kvn299.model.events.input.telemetry.SubinterfaceStatsEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,7 +25,7 @@ public class SubinterfaceReport implements Serializable {
     private Timestamped<AdminState> adminState;
     private Timestamped<String> ipv4AddressCidr;
 
-    // Telemetry data
+    // Monitoring data
     // Sampled: All fields arrive in a single, complete gNMI update notification -> need only one timestamp
     private Timestamped<SubinterfaceMetrics> subinterfaceMetrics;
 

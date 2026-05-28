@@ -1,4 +1,4 @@
-package com.github.kvn299.model.events.input.telemetry;
+package com.github.kvn299.model.events.input.monitoring;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.model.events.input.SubinterfaceEvent;

@@ -6,8 +6,8 @@ import com.github.kvn299.model.events.UnifiedNdtEvent;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.model.events.input.InterfaceEvent;
 import com.github.kvn299.model.events.input.PlatformEvent;
+import com.github.kvn299.model.events.input.monitoring.IcmpStatsEvent;
 import com.github.kvn299.model.events.input.state.*;
-import com.github.kvn299.model.events.input.telemetry.IcmpStatsEvent;
 import com.github.kvn299.model.events.internal.MicroFlowEvent;
 import com.github.kvn299.model.events.internal.VirtualHopEvent;
 import lombok.extern.slf4j.Slf4j;
@@ -76,7 +76,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
     // System:
     private transient ValueState<SystemIdentity> systemIdentity;
 
-    // Platform Telemetry (per control slot):
+    // Platform Monitoring (per control slot):
     // controlSlot -> PlatformMetrics
     private transient MapState<String, PlatformMetrics> controlSlotToPlatformMetrics;
 
@@ -333,7 +333,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
          *   A lenient duration (e.g. 2 minutes) prevents the state from discarding and re-creating flowContexts.
          *   Also, a premature expiration would cause a continuing flow to be misinterpreted as a new flow. This
          *   would lead to inaccurate correlations as part of the Traffic Composition Report -> the flow's contribution
-         *   to the current gNMI telemetry window would be underestimated.
+         *   to the current gNMI monitoring window would be underestimated.
          * Why not use event time timers?:
          *   Ideally, event time would be used to handle out-of-order or historical data. However, Flink's native
          *   State TTL operates on processing time, not event time. Implementing cleanup via event time would require

@@ -2,7 +2,7 @@ package com.github.kvn299.model.events.internal;
 
 import com.github.kvn299.model.events.EventType;
 import com.github.kvn299.model.events.UnifiedNdtEvent;
-import com.github.kvn299.model.events.input.telemetry.InterfaceTrafficRateEvent;
+import com.github.kvn299.model.events.input.monitoring.InterfaceTrafficRateEvent;
 import lombok.*;
 
 import java.io.Serializable;

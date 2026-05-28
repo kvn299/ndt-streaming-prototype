@@ -17,9 +17,9 @@ address:
 subscriptions:
 
   # ++++++++++++++++++++++++
-  # +    gNMI TELEMETRY    +
+  # +    gNMI MONITORING   +
   # ++++++++++++++++++++++++
-  # All telemetry subscriptions use sample mode with parent container paths.
+  # All monitoring subscriptions use sample mode with parent container paths.
   # Subscribing to a parent path ensures all child values are sent in the same gNMI update notification.
   # With json_ietf encoding, gNMIc additionally packs these values into a single event.
   # Other encodings (e.g. json) may scatter values across multiple events within the same notification.
@@ -33,7 +33,7 @@ subscriptions:
     sample-interval: 10s
     outputs:
       - out-stdout
-      - out-kafka-gnmi-telemetry
+      - out-kafka-gnmi-monitoring
 
   subinterface_stats:
     paths:
@@ -44,7 +44,7 @@ subscriptions:
     # suppress-redundant: false # not supported by SR Linux
     outputs:
       - out-stdout
-      - out-kafka-gnmi-telemetry
+      - out-kafka-gnmi-monitoring
 
   icmp_stats:
     paths:
@@ -53,7 +53,7 @@ subscriptions:
     sample-interval: 10s
     outputs:
       - out-stdout
-      - out-kafka-gnmi-telemetry
+      - out-kafka-gnmi-monitoring
 
   platform_memory:
     paths:
@@ -63,7 +63,7 @@ subscriptions:
     sample-interval: 10s
     outputs:
       - out-stdout
-      - out-kafka-gnmi-telemetry
+      - out-kafka-gnmi-monitoring
 
   platform_cpu:
     paths:
@@ -73,7 +73,7 @@ subscriptions:
     sample-interval: 10s
     outputs:
       - out-stdout
-      - out-kafka-gnmi-telemetry
+      - out-kafka-gnmi-monitoring
 
   # ++++++++++++++++++++++++
   # +      gNMI STATE      +
@@ -211,15 +211,15 @@ outputs:
       - remove-value-prefix
       - remove-name-prefix
       - add-node-id-tag-from-source-tag
-  out-kafka-gnmi-telemetry:
+  out-kafka-gnmi-monitoring:
     type: kafka
     address: kafka:19092
-    topic: gnmi_telemetry
+    topic: gnmi_monitoring
     insert-key: true
     event-processors:
       - remove-value-prefix
       - remove-name-prefix
-      - drop-unnecessary-telemetry-events
+      - drop-unnecessary-monitoring-events
       - add-node-id-tag-from-source-tag
   out-kafka-gnmi-state:
     type: kafka
@@ -276,7 +276,7 @@ processors:
             new: ""
   # Drop events without required data - reduces network traffic and avoids downstream filtering in Flink.
   # Otherwise, there will be events with a lot of unnecessary events in Kafka and events with null values after deserialization in Flink.
-  drop-unnecessary-telemetry-events:
+  drop-unnecessary-monitoring-events:
     event-drop:
       # Drop the event if this evaluates to true. Condition is checked on a per-event-basis (aka. not on the whole array)
       # For sample-based subscriptions with parent paths + json_ietf encoding: checking one representative field per

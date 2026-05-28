@@ -1,4 +1,4 @@
-package com.github.kvn299.model.events.input.telemetry;
+package com.github.kvn299.model.events.input.monitoring;
 
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.model.events.input.PlatformEvent;
@@ -15,27 +15,22 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class PlatformCpuEvent extends GnmiEvent implements PlatformEvent {
+public class PlatformMemoryEvent extends GnmiEvent implements PlatformEvent {
     // Tags, should never be null
     @NotNull
     private String controlSlot; // string
-    @NotNull
-    private String cpuIndex; // union(uint64, enumeration (contains all))
 
     // Values, may be null
     @Nullable
-    private Integer instant; // uint8 with range 0..100
+    private Long utilization; // uint64 (percentage)
     @Nullable
-    private Integer averagePerMinute; // uint8 with range 0..100
+    private Long free; // uint64 (bytes)
     @Nullable
-    private Integer average5Minutes; // uint8 with range 0..100
-    @Nullable
-    private Integer average15Minutes; // uint8 with range 0..100
+    private Long physical; // uint64 (bytes, total physical memory) 
 
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
         this.controlSlot = (String) tags.get("control_slot");
-        this.cpuIndex = (String) tags.get("cpu_index");
     }
 
     @Override
@@ -44,9 +39,8 @@ public class PlatformCpuEvent extends GnmiEvent implements PlatformEvent {
         if (values == null) {
             return;
         }
-        this.instant = DeserializationUtil.getIntegerValue(values, "instant");
-        this.averagePerMinute = DeserializationUtil.getIntegerValue(values, "average-1");
-        this.average5Minutes = DeserializationUtil.getIntegerValue(values, "average-5");
-        this.average15Minutes = DeserializationUtil.getIntegerValue(values, "average-15");
+        this.utilization = DeserializationUtil.getLongValue(values, "utilization");
+        this.free = DeserializationUtil.getLongValue(values, "free");
+        this.physical = DeserializationUtil.getLongValue(values, "physical");
     }
 }

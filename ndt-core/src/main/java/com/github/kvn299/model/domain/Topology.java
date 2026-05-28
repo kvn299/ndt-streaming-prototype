@@ -16,7 +16,7 @@ import java.util.Map;
 @AllArgsConstructor
 public class Topology implements Serializable {
     // Don't use too dynamic data so the broadcast doesn't happen too frequently, focus on actual topology data and
-    // not things like throughput. This should be part of the telemetry stream.
+    // not things like throughput. This should be part of the monitoring stream.
 
     // Map: nodeId -> RouterInfo
     private Map<String, RouterInfo> routerInfoMap = new HashMap<>();

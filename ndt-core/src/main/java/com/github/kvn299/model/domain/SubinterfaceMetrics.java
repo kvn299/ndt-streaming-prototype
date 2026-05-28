@@ -1,6 +1,6 @@
 package com.github.kvn299.model.domain;
 
-import com.github.kvn299.model.events.input.telemetry.SubinterfaceStatsEvent;
+import com.github.kvn299.model.events.input.monitoring.SubinterfaceStatsEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
