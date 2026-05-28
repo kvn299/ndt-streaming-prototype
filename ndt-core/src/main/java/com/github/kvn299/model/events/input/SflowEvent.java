@@ -24,12 +24,14 @@ public class SflowEvent implements Serializable {
      * - srl1: 172.20.20.10 (ethernet-1/4)
      * - srl2: 172.20.20.11 (ethernet-1/4)
      * - srl3: 172.20.20.12 (ethernet-1/3)
+     * - srl4: 172.20.20.13 (ethernet-1/4)
      * In production, this could be loaded from configuration or inferred via gNMI/LLDP data.
      */
     private static final Map<String, String> SAMPLER_ADDRESS_TO_NODE_ID = Map.of(
             "172.20.20.10", "srl1",
             "172.20.20.11", "srl2",
-            "172.20.20.12", "srl3"
+            "172.20.20.12", "srl3",
+            "172.20.20.13", "srl4"
     );
 
     // Identification

@@ -12,6 +12,7 @@ address:
   - srl1:57401
   - srl2:57401
   - srl3:57401
+  - srl4:57401
 
 subscriptions:
 
@@ -214,6 +215,7 @@ outputs:
     type: kafka
     address: kafka:19092
     topic: gnmi_telemetry
+    insert-key: true
     event-processors:
       - remove-value-prefix
       - remove-name-prefix
@@ -223,6 +225,7 @@ outputs:
     type: kafka
     address: kafka:19092
     topic: gnmi_state
+    insert-key: true
     event-processors:
       - remove-value-prefix
       - remove-name-prefix
@@ -232,6 +235,7 @@ outputs:
     type: kafka
     address: kafka:19092
     topic: gnmi_topology
+    insert-key: true
     event-processors:
       - remove-value-prefix
       - remove-name-prefix

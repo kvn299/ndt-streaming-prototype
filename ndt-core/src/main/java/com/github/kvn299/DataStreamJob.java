@@ -8,7 +8,6 @@ import com.github.kvn299.model.domain.Topology;
 import com.github.kvn299.model.events.UnifiedNdtEvent;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.model.events.input.SflowEvent;
-import com.github.kvn299.model.events.internal.MicroFlowEvent;
 import com.github.kvn299.model.events.internal.VirtualHopEvent;
 import com.github.kvn299.serialization.GnmiEventArrayDeserializationSchema;
 import lombok.extern.slf4j.Slf4j;
@@ -38,13 +37,14 @@ public class DataStreamJob {
     public static void main(String[] args) throws Exception {
         // Sets up the execution environment, which is the main entry point to building Flink applications
         final StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
+        env.setParallelism(2);
         env.enableCheckpointing(10000);
 
         KafkaSource<GnmiEvent[]> kafkaTelemetrySource = KafkaSource.<GnmiEvent[]>builder()
                 .setBootstrapServers("kafka:19092")
                 .setTopics("gnmi_telemetry")
                 .setGroupId("flink-gnmi-telemetry-consumer")
-                .setStartingOffsets(OffsetsInitializer.earliest()) // TODO: CHANGE! .setStartingOffsets(OffsetsInitializer.committedOffsets(OffsetResetStrategy.LATEST))
+                .setStartingOffsets(OffsetsInitializer.latest())
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
 
@@ -85,13 +85,13 @@ public class DataStreamJob {
                 kafkaStateSource,
                 watermarkStrategy,
                 "Kafka State Source"
-        );
+        ).setParallelism(1);
 
         DataStream<GnmiEvent[]> topologyEventArrays = env.fromSource(
                 kafkaTopologySource,
                 watermarkStrategy,
                 "Kafka Topology Source"
-        );
+        ).setParallelism(1);
 
         // Flatten the arrays of events into individual events
         DataStream<GnmiEvent> telemetryEventStream = telemetryEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
@@ -125,7 +125,7 @@ public class DataStreamJob {
                 .setBootstrapServers("kafka:19092")
                 .setTopics("sflow_traffic")
                 .setGroupId("flink-sflow-traffic-consumer")
-                .setStartingOffsets(OffsetsInitializer.earliest())
+                .setStartingOffsets(OffsetsInitializer.latest())
                 .setValueOnlyDeserializer(new JsonDeserializationSchema<>(SflowEvent.class))
                 .build();
 
@@ -138,7 +138,7 @@ public class DataStreamJob {
                 sflowWatermarkStrategy,
                 "Kafka sFlow Source"
         ).map(sflowEvent -> {
-            log.info("Received sFlow event: nodeId={}, flowId={}, etherType={}, timestamp={}",
+            log.debug("Received sFlow event: nodeId={}, flowId={}, etherType={}, timestamp={}",
                     sflowEvent.getNodeId(), sflowEvent.getFlowId(), sflowEvent.getEtherType(), sflowEvent.getTimestamp());
             return sflowEvent;
         }).filter(sflowEvent -> {
@@ -151,7 +151,7 @@ public class DataStreamJob {
         
         DataStream<UnifiedNdtEvent> microFlowEventStream = sflowEventStream
                 .map(sflowEvent -> {
-                    log.info("sFlow event passed filter, entering aggregation: nodeId={}, flowId={}",
+                    log.debug("sFlow event passed filter, entering aggregation: nodeId={}, flowId={}",
                             sflowEvent.getNodeId(), sflowEvent.getFlowId());
                     return sflowEvent;
                 })
@@ -159,8 +159,8 @@ public class DataStreamJob {
                 .window(TumblingEventTimeWindows.of(Duration.ofSeconds(10)))
                 .aggregate(new TrafficAggregator.SflowAggregateFunction(), new TrafficAggregator.SflowWindowFunction())
                 .map(microFlowEvent -> {
-                    log.info("MicroFlowEvent created from aggregation: nodeId={}, flowId={}",
-                            microFlowEvent.getNodeId(), ((MicroFlowEvent) microFlowEvent).getFlowId());
+                    log.debug("MicroFlowEvent created from aggregation: nodeId={}, flowId={}",
+                            microFlowEvent.getNodeId(), microFlowEvent.getFlowId());
                     return (UnifiedNdtEvent) microFlowEvent;
                 })
                 .returns(TypeInformation.of(new TypeHint<UnifiedNdtEvent>(){}));

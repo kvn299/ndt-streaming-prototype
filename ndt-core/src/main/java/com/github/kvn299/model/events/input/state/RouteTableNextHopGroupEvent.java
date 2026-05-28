@@ -35,7 +35,7 @@ public class RouteTableNextHopGroupEvent extends GnmiEvent {
      * The issue:
      * Since there are no deletes, it should be assumed that every update is a full replacement
      * (updating the list with each event would miss deletions). This is not safe, because scattered updates are possible.
-     * The client (this Flink job) can't distinguish between an incremental ADD operation and a full REPLACE of the NHs of the group.
+     * The application (this Flink job) can't distinguish between an incremental ADD operation and a full REPLACE of the NHs of the group.
      *
      * Possible workaround:
      * It's possible to use an update-based technique (which would miss deletions) in addition to a periodic full re-sync

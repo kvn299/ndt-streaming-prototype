@@ -36,18 +36,22 @@ services:
     image: netsampler/goflow2:latest
     container_name: goflow
     restart: unless-stopped
+    volumes:
+      - ./configs/goflow2/mapping.yml:/mapping.yaml:ro
     depends_on:
       kafka-init:
         condition: service_healthy
     networks:
       ndt-network: {}
       clab-network:
-        ipv4_address: 172.20.20.5
+        ipv4_address: 172.20.20.9
     command:
       - -transport=kafka
       - -transport.kafka.brokers=kafka:19092
       - -transport.kafka.topic=sflow_traffic
+      - -transport.kafka.hashing=true
       - -format=json
+      - -mapping=/mapping.yaml
       - -listen=sflow://:6343
 
   # Use flink in session mode for easier deployment of updates jars during development (production environment should use application mode)
@@ -84,7 +88,7 @@ services:
     environment:
       FLINK_PROPERTIES: |
         jobmanager.rpc.address: flink-jobmanager
-        taskmanager.numberOfTaskSlots: 3
+        taskmanager.numberOfTaskSlots: 2
         env.java.opts.taskmanager: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
 
   kafka:
@@ -189,16 +193,27 @@ services:
       retries: 10
     environment:
       # The topics to create if necessary
-      KAFKA_TOPICS: "gnmi_telemetry gnmi_state gnmi_topology sflow_traffic"
+      KAFKA_TOPICS: "gnmi_telemetry gnmi_state gnmi_topology sflow_traffic virtual_hop_events"
+      # Default number of partitions
+      KAFKA_PARTITIONS_DEFAULT: "3"
     # Override entrypoint to skip broker startup and run topic creation script
     entrypoint: [ "/bin/sh", "-c" ]
     command: |
       "
       # Create the topics if they do not already exist
       for topic in $$KAFKA_TOPICS; do
+        # Set partitions per topic based on topic name
+        case "$$topic" in
+          gnmi_telemetry) partitions=2 ;;
+          gnmi_state) partitions=1 ;;
+          gnmi_topology) partitions=1 ;;
+          sflow_traffic) partitions=4 ;;
+          virtual_hop_events) partitions=2 ;;
+          *) partitions=$$KAFKA_PARTITIONS_DEFAULT ;;
+        esac
         if ! /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list | grep -q $$topic; then
           echo \"Creating topic: $$topic\"
-          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --topic $$topic --partitions 3 --replication-factor 1
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --topic $$topic --partitions $$partitions --replication-factor 1
         else
           echo \"Topic already exists: $$topic\"
         fi
