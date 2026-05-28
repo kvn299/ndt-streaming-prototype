@@ -193,7 +193,7 @@ services:
       retries: 10
     environment:
       # The topics to create if necessary
-      KAFKA_TOPICS: "gnmi_monitoring gnmi_state gnmi_topology sflow_traffic virtual_hop_events"
+      KAFKA_TOPICS: "gnmi_monitoring gnmi_config gnmi_topology sflow_traffic virtual_hop_events"
       # Default number of partitions
       KAFKA_PARTITIONS_DEFAULT: "3"
     # Override entrypoint to skip broker startup and run topic creation script
@@ -205,7 +205,7 @@ services:
         # Set partitions per topic based on topic name
         case "$$topic" in
           gnmi_monitoring) partitions=2 ;;
-          gnmi_state) partitions=1 ;;
+          gnmi_config) partitions=1 ;;
           gnmi_topology) partitions=1 ;;
           sflow_traffic) partitions=4 ;;
           virtual_hop_events) partitions=2 ;;

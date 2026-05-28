@@ -1,6 +1,6 @@
-package com.github.kvn299.model.events.input.state;
+package com.github.kvn299.model.events.input.config;
 
-import com.github.kvn299.model.common.enums.AdminState;
+import com.github.kvn299.model.common.enums.PortSpeed;
 import com.github.kvn299.model.events.input.GnmiEvent;
 import com.github.kvn299.model.events.input.InterfaceEvent;
 import lombok.Getter;
@@ -15,14 +15,14 @@ import java.util.Map;
 @Getter
 @Setter
 @NoArgsConstructor
-public class InterfaceAdminStateEvent extends GnmiEvent implements InterfaceEvent {
+public class InterfacePortSpeedEvent extends GnmiEvent implements InterfaceEvent {
     // Tags, should never be null
     @NotNull
-    private String interfaceName; // string
+    private String interfaceName;
 
     // Values, may be null
     @Nullable
-    private AdminState adminState; // typedef/enumeration ("admin-state"); is never null because as of right now the subscription is only on this leaf
+    private PortSpeed portSpeed; // enumeration
 
     @Override
     protected void unpackSpecificTags(Map<String, Object> tags) {
@@ -35,6 +35,6 @@ public class InterfaceAdminStateEvent extends GnmiEvent implements InterfaceEven
         if (values == null) {
             return;
         }
-        this.adminState = AdminState.fromValue((String) values.get("admin-state"));
+        this.portSpeed = PortSpeed.fromValue((String) values.get("port-speed"));
     }
 }

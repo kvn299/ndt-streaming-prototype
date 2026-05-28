@@ -3,9 +3,9 @@ package com.github.kvn299.model.domain;
 import com.github.kvn299.model.common.Timestamped;
 import com.github.kvn299.model.common.enums.AdminState;
 import com.github.kvn299.model.events.input.SubinterfaceEvent;
+import com.github.kvn299.model.events.input.config.InterfaceIpv4AddressEvent;
+import com.github.kvn299.model.events.input.config.SubinterfaceAdminStateEvent;
 import com.github.kvn299.model.events.input.monitoring.SubinterfaceStatsEvent;
-import com.github.kvn299.model.events.input.state.InterfaceIpv4AddressEvent;
-import com.github.kvn299.model.events.input.state.SubinterfaceAdminStateEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,7 +21,7 @@ public class SubinterfaceReport implements Serializable {
     private String interfaceName;
     private int subinterfaceIndex; // uint32 (should be Long to cover full range, but int is enough in practice)
 
-    // State data
+    // Config data
     private Timestamped<AdminState> adminState;
     private Timestamped<String> ipv4AddressCidr;
 

@@ -48,10 +48,10 @@ public class DataStreamJob {
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
 
-        KafkaSource<GnmiEvent[]> kafkaStateSource = KafkaSource.<GnmiEvent[]>builder()
+        KafkaSource<GnmiEvent[]> kafkaConfigSource = KafkaSource.<GnmiEvent[]>builder()
                 .setBootstrapServers("kafka:19092")
-                .setTopics("gnmi_state")
-                .setGroupId("flink-gnmi-state-consumer")
+                .setTopics("gnmi_config")
+                .setGroupId("flink-gnmi-config-consumer")
                 .setStartingOffsets(OffsetsInitializer.earliest())
                 .setValueOnlyDeserializer(new GnmiEventArrayDeserializationSchema())
                 .build();
@@ -81,10 +81,10 @@ public class DataStreamJob {
                 "Kafka Monitoring Source"
         );
 
-        DataStream<GnmiEvent[]> stateEventArrays = env.fromSource(
-                kafkaStateSource,
+        DataStream<GnmiEvent[]> configEventArrays = env.fromSource(
+                kafkaConfigSource,
                 watermarkStrategy,
-                "Kafka State Source"
+                "Kafka Config Source"
         ).setParallelism(1);
 
         DataStream<GnmiEvent[]> topologyEventArrays = env.fromSource(
@@ -103,7 +103,7 @@ public class DataStreamJob {
             }
         });
 
-        DataStream<GnmiEvent> stateEventStream = stateEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
+        DataStream<GnmiEvent> configEventStream = configEventArrays.flatMap(new FlatMapFunction<GnmiEvent[], GnmiEvent>() {
             @Override
             public void flatMap(GnmiEvent[] eventArray, Collector<GnmiEvent> out) {
                 for (GnmiEvent event : eventArray) {
@@ -182,12 +182,12 @@ public class DataStreamJob {
                 .map(monitoringEvent -> (UnifiedNdtEvent) monitoringEvent)
                 .returns(TypeInformation.of(new TypeHint<UnifiedNdtEvent>(){}));
 
-        DataStream<UnifiedNdtEvent> stateUnifiedEventStream = stateEventStream
-                .map(stateEvent -> (UnifiedNdtEvent) stateEvent)
+        DataStream<UnifiedNdtEvent> configUnifiedEventStream = configEventStream
+                .map(configEvent -> (UnifiedNdtEvent) configEvent)
                 .returns(TypeInformation.of(new TypeHint<UnifiedNdtEvent>(){}));
 
 
-        KeyedStream<UnifiedNdtEvent, String> keyedDeviceStream = stateUnifiedEventStream
+        KeyedStream<UnifiedNdtEvent, String> keyedDeviceStream = configUnifiedEventStream
                 .union(monitoringUnifiedEventStream, microFlowEventStream)
                 .keyBy(UnifiedNdtEvent::getNodeId);
 

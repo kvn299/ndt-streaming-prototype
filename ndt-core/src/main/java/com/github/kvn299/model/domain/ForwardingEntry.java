@@ -1,7 +1,7 @@
 package com.github.kvn299.model.domain;
 
 import com.github.kvn299.model.common.Timestamped;
-import com.github.kvn299.model.events.input.state.AftIpv4EntryEvent;
+import com.github.kvn299.model.events.input.config.AftIpv4EntryEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

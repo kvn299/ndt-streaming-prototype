@@ -2,8 +2,8 @@ package com.github.kvn299.model.events.input;
 
 import com.github.kvn299.model.events.EventType;
 import com.github.kvn299.model.events.UnifiedNdtEvent;
+import com.github.kvn299.model.events.input.config.*;
 import com.github.kvn299.model.events.input.monitoring.*;
-import com.github.kvn299.model.events.input.state.*;
 import com.github.kvn299.model.events.input.topology.InterfaceOperStateEvent;
 import com.github.kvn299.model.events.input.topology.LldpNeighborsEvent;
 import com.github.kvn299.model.events.input.topology.SubinterfaceOperStateEvent;
@@ -37,7 +37,7 @@ import java.util.Map;
         @JsonSubTypes.Type(value = IcmpStatsEvent.class, name = "icmp_stats"),
         @JsonSubTypes.Type(value = PlatformMemoryEvent.class, name = "platform_memory"),
         @JsonSubTypes.Type(value = PlatformCpuEvent.class, name = "platform_cpu"),
-        // State events
+        // Config events
         @JsonSubTypes.Type(value = InterfaceAdminStateEvent.class, name = "interface_admin_state"),
         @JsonSubTypes.Type(value = InterfacePortSpeedEvent.class, name = "interface_port_speed"),
         @JsonSubTypes.Type(value = InterfaceIfIndexEvent.class, name = "interface_ifindex"),

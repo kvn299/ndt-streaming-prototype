@@ -76,7 +76,7 @@ subscriptions:
       - out-kafka-gnmi-monitoring
 
   # ++++++++++++++++++++++++
-  # +      gNMI STATE      +
+  # +     gNMI CONFIG      +
   # ++++++++++++++++++++++++
 
   interface_admin_state:
@@ -86,7 +86,7 @@ subscriptions:
     # heartbeat-interval: 60s # not supported by SR Linux
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   interface_ifindex:
     paths:
@@ -94,7 +94,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   interface_port_speed:
     paths:
@@ -102,7 +102,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   subinterface_admin_state:
     paths:
@@ -110,7 +110,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   interface_ipv4_address:
     paths:
@@ -119,7 +119,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   # Subscribe to AFT to build a virtual FIB (AFT/FIB = best from RIB)
   # Replicate the router's final forwarding decisions by tracking the routes actually installed on the router
@@ -134,7 +134,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   # Next-hop-group table
   # Resolves the next-hop-group (ID) into one or more next-hop indices (necessary for ECMP)
@@ -148,7 +148,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   route_table_next_hop:
     paths:
@@ -157,7 +157,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   system_name:
     paths:
@@ -165,7 +165,7 @@ subscriptions:
     stream-mode: on_change
     outputs:
       - out-stdout
-      - out-kafka-gnmi-state
+      - out-kafka-gnmi-config
 
   # ++++++++++++++++++++++++
   # +     gNMI TOPOLOGY    +
@@ -221,15 +221,15 @@ outputs:
       - remove-name-prefix
       - drop-unnecessary-monitoring-events
       - add-node-id-tag-from-source-tag
-  out-kafka-gnmi-state:
+  out-kafka-gnmi-config:
     type: kafka
     address: kafka:19092
-    topic: gnmi_state
+    topic: gnmi_config
     insert-key: true
     event-processors:
       - remove-value-prefix
       - remove-name-prefix
-      - drop-unnecessary-state-events
+      - drop-unnecessary-config-events
       - add-node-id-tag-from-source-tag
   out-kafka-gnmi-topology:
     type: kafka
@@ -291,7 +291,7 @@ processors:
           ]
           | any(. as $k | $evt.values[$k]? )
           | not )
-  drop-unnecessary-state-events:
+  drop-unnecessary-config-events:
     event-drop:
       # For some events, only the keys are relevant and none of the values are serialized (e.g. interface_ipv4_address).
       # Add an extra condition so these are not incorrectly filtered out.

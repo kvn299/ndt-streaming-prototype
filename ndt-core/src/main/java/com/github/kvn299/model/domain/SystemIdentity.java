@@ -1,6 +1,6 @@
 package com.github.kvn299.model.domain;
 
-import com.github.kvn299.model.events.input.state.SystemNameEvent;
+import com.github.kvn299.model.events.input.config.SystemNameEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

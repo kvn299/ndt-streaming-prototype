@@ -2,7 +2,7 @@ package com.github.kvn299.model.domain;
 
 import com.github.kvn299.model.common.Timestamped;
 import com.github.kvn299.model.common.enums.FibNexthopType;
-import com.github.kvn299.model.events.input.state.RouteTableNextHopEvent;
+import com.github.kvn299.model.events.input.config.RouteTableNextHopEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
