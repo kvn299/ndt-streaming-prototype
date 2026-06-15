@@ -108,7 +108,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
             Collector<VirtualHopEvent> out
     ) throws Exception {
         log.debug("processBroadcastElement - Topology update: timestamp={}", topology.getTimestampNs());
-        
+
         // Store topology update in broadcast state
         // Using a single key map since there's only one global topology but broadcast state is map-based
         ctx.getBroadcastState(topologyStateDescriptor).put(TOPOLOGY_KEY, topology);
@@ -122,7 +122,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
     ) throws Exception {
         log.debug("processElement - Event type: {}, nodeId: {}, timestamp: {}",
                 unifiedNdtEvent.getClass().getSimpleName(), unifiedNdtEvent.getNodeId(), unifiedNdtEvent.getTimestamp());
-        
+
         Timestamped<Topology> topology = ctx.getBroadcastState(topologyStateDescriptor).get(TOPOLOGY_KEY);
 
         if (unifiedNdtEvent instanceof GnmiEvent gnmiEvent) {
@@ -131,6 +131,19 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
             processMicroFlowEvent(microFlowEvent, topology, ctx, out);
         } else if (unifiedNdtEvent instanceof VirtualHopEvent virtualHopEvent) {
             // TODO: Add handling for VHE
+            log.warn("VHE received: flowId={}, source={}, target={}, srcIp={}, dstIp={}, srcPort={}, dstPort={}, protocol={}, timestamp={}, bytes={}, packets={}, egressIf={}",
+                    virtualHopEvent.getFlowId(),
+                    virtualHopEvent.getSourceNodeId(),
+                    virtualHopEvent.getTargetNodeId(),
+                    virtualHopEvent.getSrcIp(),
+                    virtualHopEvent.getDstIp(),
+                    virtualHopEvent.getSrcPort(),
+                    virtualHopEvent.getDstPort(),
+                    virtualHopEvent.getProtocol(),
+                    virtualHopEvent.getTimestamp(),
+                    virtualHopEvent.getEstimatedBytes(),
+                    virtualHopEvent.getEstimatedPackets(),
+                    virtualHopEvent.getEgressInterface());
         }
     }
 
@@ -377,7 +390,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
             Collector<VirtualHopEvent> out
     ) throws Exception {
         String flowId = microFlowEvent.getFlowId();
-        
+
         // 1. State Update (Aggregation for traffic composition report)
         FlowContext flowContext = activeFlows.get(flowId);
         if (flowContext == null) {
@@ -385,13 +398,13 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
             flowContext.setFlowId(flowId);
             flowContext.setFirstSeenTimestamp(microFlowEvent.getWindowStart());
         }
-        
+
         flowContext.setTotalBytes(flowContext.getTotalBytes() + microFlowEvent.getEstimatedBytes());
         flowContext.setTotalPackets(flowContext.getTotalPackets() + microFlowEvent.getEstimatedPackets());
         flowContext.setLastSeenTimestamp(microFlowEvent.getWindowEnd());
-        
+
         activeFlows.put(flowId, flowContext);
-        
+
         // 2. Timer Handling (Validation)
         /*
          * Design decision: Single timer per flow at a time (no parallel timers triggered by multiple VHE)
@@ -421,10 +434,10 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
             flowContext.setValidationTimerTimestamp(0);
             activeFlows.put(flowId, flowContext);
         }
-        
+
         // 3. Determine Real Next-Hop (only possible if the mapping of ifIndex to the neighbor's nodeId is possible/present)
         long egressIfIndex = microFlowEvent.getEgressIfIndex();
-        
+
         // Mapping 1: ifIndex -> Interface Name (O(1) lookup via dedicated state)
         Timestamped<String> egressInterfaceNameTimestamped = ifIndexToName.get(egressIfIndex);
         if (egressInterfaceNameTimestamped == null || egressInterfaceNameTimestamped.getValue() == null) {
@@ -432,15 +445,15 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
                     egressIfIndex, flowId);
             return;
         }
-        
+
         String egressInterfaceName = egressInterfaceNameTimestamped.getValue();
-        
+
         // Mapping 2: Interface Name -> Neighbor (via Topology)
         if (topology == null || topology.getValue() == null) {
             log.warn("Topology not available - dropping MicroFlowEvent for flowId={}", flowId);
             return;
         }
-        
+
         String currentNodeId = microFlowEvent.getNodeId();
         RouterInfo routerInfo = topology.getValue().getRouterInfoMap().get(currentNodeId);
         if (routerInfo == null) {
@@ -448,21 +461,21 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
                     currentNodeId, flowId);
             return;
         }
-        
+
         InterfaceInfo interfaceInfo = routerInfo.getInterfaceInfoMap().get(egressInterfaceName);
         if (interfaceInfo == null) {
             log.warn("InterfaceInfo not found for interface={} on nodeId={} - dropping MicroFlowEvent for flowId={}",
                     egressInterfaceName, currentNodeId, flowId);
             return;
         }
-        
+
         // Get the first neighbor (assuming single neighbor per interface in point-to-point links in this prototype setup)
         if (interfaceInfo.getNeighborInfoMap().isEmpty()) {
             log.warn("No neighbor found for interface={} on nodeId={} - maybe edge port, dropping MicroFlowEvent for flowId={}",
                     egressInterfaceName, currentNodeId, flowId);
             return;
         }
-        
+
         // Get the first (and in this setup only) neighbor
         // In this setup the systemName is the same as the nodeId
         NeighborInfo neighbor = interfaceInfo.getNeighborInfoMap().values().iterator().next();
@@ -472,7 +485,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
                     neighbor.getNeighborId(), egressInterfaceName, currentNodeId, flowId);
             return;
         }
-        
+
         // 4. Send VHE
         VirtualHopEvent vhe = VirtualHopEvent.builder()
                 .sourceNodeId(currentNodeId)
@@ -488,7 +501,7 @@ public class DeviceTwinProcessFunction extends KeyedBroadcastProcessFunction<Str
                 .estimatedPackets(microFlowEvent.getEstimatedPackets())
                 .egressInterface(egressInterfaceName)
                 .build();
-        
+
         log.debug("Forwarding VHE: flowId={}, source={}, target={}, bytes={}",
                 flowId, currentNodeId, targetNodeId, vhe.getEstimatedBytes());
         

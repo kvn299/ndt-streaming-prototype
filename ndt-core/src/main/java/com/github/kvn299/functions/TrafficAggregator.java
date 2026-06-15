@@ -37,7 +37,6 @@ public class TrafficAggregator {
 
     /**
      * Aggregates SflowEvents into an SflowAccumulator.
-     * Implements "Last Sample Wins" for metadata fields.
      */
     public static class SflowAggregateFunction implements AggregateFunction<SflowEvent, SflowAccumulator, SflowAccumulator> {
 
@@ -48,8 +47,8 @@ public class TrafficAggregator {
 
         @Override
         public SflowAccumulator add(SflowEvent event, SflowAccumulator acc) {
-            log.debug("[AGGREGATOR] Adding sFlow event to window: nodeId={}, flowId={}, count={}", 
-                    event.getNodeId(), event.getFlowId(), (acc.getCount() + 1));
+            log.warn("[AGGREGATOR] Adding sFlow event to window: nodeId={}, flowId={}, count={}, timestamp={}",
+                    event.getNodeId(), event.getFlowId(), (acc.getCount() + 1), event.getTimestamp());
             acc.setSumBytes(acc.getSumBytes() + event.getPacketBytes());
             acc.setCount(acc.getCount() + 1);
 
@@ -61,8 +60,7 @@ public class TrafficAggregator {
             acc.setLastDstMac(event.getDstMac());
 
             // Store flow attributes explicitly in the accumulator.
-            // While these are part of the composite Key string ("nodeId|flowId", e.g. "srl1|10.0.0.1|..."), parsing them
-            // back from the string in the WindowFunction is brittle and adds CPU overhead.
+            // Avoids parsing from the composite Key string ("nodeId|flowId", e.g. "srl1|10.0.0.1|...")
             acc.setLastProtocol(event.getProtocol());
             acc.setLastSrcIp(event.getSrcIp());
             acc.setLastDstIp(event.getDstIp());
@@ -114,15 +112,14 @@ public class TrafficAggregator {
     public static class SflowWindowFunction extends ProcessWindowFunction<SflowAccumulator, MicroFlowEvent, String, TimeWindow> {
         @Override
         public void process(String key, Context context, Iterable<SflowAccumulator> elements, Collector<MicroFlowEvent> out) {
-            log.debug("[WINDOW_FUNCTION] Processing window: key={}, windowStart={}, windowEnd={}, currentWatermark={}", 
+            log.warn("[WINDOW_FUNCTION] Processing window: key={}, windowStart={}, windowEnd={}, currentWatermark={}",
                     key, context.window().getStart(), context.window().getEnd(), context.currentWatermark());
             SflowAccumulator acc = elements.iterator().next();
 
             long estimatedBytes = acc.getSumBytes() * acc.getLastSamplingRate();
             long estimatedPackets = acc.getCount() * acc.getLastSamplingRate();
 
-            // Reconstruct the flowId using the explicit values from the accumulator.
-            // This avoids string parsing logic on the composite Flink key ("nodeId|flowId").
+            // Reconstruct the flowId using the explicit values from the accumulator
             String flowId = String.format("%s|%d|%s|%d|%s",
                     acc.getLastSrcIp(), acc.getLastSrcPort(),
                     acc.getLastDstIp(), acc.getLastDstPort(),

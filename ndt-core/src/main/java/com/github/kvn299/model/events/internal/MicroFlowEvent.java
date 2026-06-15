@@ -11,15 +11,15 @@ import java.io.Serializable;
  * Represents an aggregated flow record produced by a tumbling window.
  * <p>
  * MicroFlowEvents are the result of aggregating multiple SflowEvents within a fixed time window (e.g., 10 seconds).
- * They provide:
+ * Advantages:
  * <p>
- * 1. **Reduced load**: Instead of processing every sFlow sample individually, the DeviceTwinProcessFunction receives
+ * 1. Instead of processing every sFlow sample individually, the DeviceTwinProcessFunction receives
  * one event per flow per window.
  * <p>
- * 2. **Delta metrics**: The aggregated values represent traffic in the window period, enabling bandwidth calculations
- * (bytes/window_duration = throughput). Though this is also supplied through some of the gNMI metrics (see {@link InterfaceTrafficRateEvent}).
+ * 2. The aggregated values represent traffic in the window period -> allow bandwidth calculations (bytes/window_duration = throughput)
+ * Though this is also supplied through some of the gNMI metrics (see {@link InterfaceTrafficRateEvent}).
  * <p>
- * 3. **Stable validation**: Aggregation smooths out sampling gaps, reducing false positives in forwarding validation.
+ * 3. Aggregation smooths out sampling gaps, reducing false positives in forwarding validation.
  */
 @Getter
 @Setter

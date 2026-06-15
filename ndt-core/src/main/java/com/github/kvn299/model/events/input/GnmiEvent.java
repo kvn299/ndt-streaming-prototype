@@ -61,8 +61,6 @@ public abstract class GnmiEvent implements UnifiedNdtEvent, Serializable {
     // Theoretically BigInteger would be correct, but Long is pragmatic because:
     // - Overflow is practically impossible for network counters
     // - Flink's serializers handle Long natively
-    // - Industry standard (Prometheus, InfluxDB, etc.) use signed 64-bit integers
-    // - Delta calculations (for rates) work within Long range
 
     @NotNull
     protected String name; // string

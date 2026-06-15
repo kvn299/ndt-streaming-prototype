@@ -1,5 +1,7 @@
 package com.github.kvn299.model.events.internal;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.github.kvn299.model.events.EventType;
 import com.github.kvn299.model.events.UnifiedNdtEvent;
 import lombok.*;
@@ -18,6 +20,7 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class VirtualHopEvent implements UnifiedNdtEvent, Serializable {
 
     /**
@@ -35,6 +38,10 @@ public class VirtualHopEvent implements UnifiedNdtEvent, Serializable {
      * Unique identifier for the flow (5-tuple).
      */
     private String flowId;
+
+    @JsonProperty("eventType")
+    @Builder.Default
+    private EventType eventType = EventType.VIRTUAL_HOP;
 
     // 5-Tuple for flow identification
     private String srcIp;
@@ -63,9 +70,8 @@ public class VirtualHopEvent implements UnifiedNdtEvent, Serializable {
      */
     private String egressInterface;
 
-    /**
-     * Since the VirtualHopEvent will be keyed by the nodeId, getNodeId has to return the ID of the target device.
-     */
+    private String nodeId; // TODO: remove after fixing the SerDe bug
+
     @Override
     public String getNodeId() {
         return targetNodeId;
